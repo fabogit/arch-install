@@ -1,5 +1,5 @@
 [Unit]
-Description=Power Saver CPU Tuner for power-profiles-daemon
+Description=Power Saver CPU & GPU Tuner for power-profiles-daemon
 Requires=power-profiles-daemon.service
 After=power-profiles-daemon.service
 
@@ -15,5 +15,5 @@ ProtectSystem=strict
 ReadWritePaths=/sys
 
 [Install]
-WantedBy=graphical.target
+WantedBy=multi-user.target
 
