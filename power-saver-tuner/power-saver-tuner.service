@@ -6,14 +6,21 @@ After=power-profiles-daemon.service
 [Service]
 Type=simple
 ExecStart=/usr/local/bin/power-saver-tuner.py
+ExecReload=/bin/kill -HUP $MAINPID
 Restart=always
 RestartSec=5
+RuntimeDirectory=power-saver-tuner
+RuntimeDirectoryPreserve=yes
 
 # Hardening
 ProtectHome=yes
 ProtectSystem=strict
-ReadWritePaths=/sys
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectKernelModules=yes
+RestrictAddressFamilies=AF_UNIX
+SystemCallFilter=@system-service
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=power-profiles-daemon.service
 
