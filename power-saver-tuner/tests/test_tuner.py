@@ -514,6 +514,14 @@ class TunerTests(unittest.TestCase):
             finally:
                 os.chmod(ro_dir, 0o700)
 
+            orig_cwd = os.getcwd()
+            os.chdir(tmp)
+            try:
+                with tuner.tuner_lock(dry_run=False, lock_path="relative-tuner.lock"):
+                    self.assertTrue(os.path.exists(os.path.join(tmp, "relative-tuner.lock")))
+            finally:
+                os.chdir(orig_cwd)
+
             # reapply_current_profile must reject unsupported profiles without touching applied_profile_out.
             cfg = tuner.load_config(os.path.join(PROJECT_DIR, "configs", "laptop.conf"))
             out_prof: list[str] = []

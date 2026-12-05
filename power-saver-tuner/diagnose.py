@@ -201,7 +201,6 @@ def collect_static_snapshot(emit):
     emit(f"powerprofilesctl version: {run_cmd(['powerprofilesctl', 'version'])}")
     emit(f"power-profiles-daemon.service: {run_cmd(['systemctl', 'is-active', 'power-profiles-daemon.service'])}")
     emit(f"power-saver-tuner.service: {run_cmd(['systemctl', 'is-active', 'power-saver-tuner.service'])}")
-    emit(f"power-saver-tuner-resume.service: {run_cmd(['systemctl', 'is-active', 'power-saver-tuner-resume.service'])}")
     emit("powerprofilesctl list:")
     emit(run_cmd(["powerprofilesctl", "list"]))
 

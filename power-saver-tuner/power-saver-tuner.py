@@ -768,14 +768,18 @@ def tuner_lock(dry_run: bool = False, lock_path: str | None = None):
     chosen_path = RUN_LOCK_PATH if lock_path is None else lock_path
     flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
     try:
-        os.makedirs(os.path.dirname(chosen_path), exist_ok=True)
+        lock_dir = os.path.dirname(chosen_path)
+        if lock_dir:
+            os.makedirs(lock_dir, exist_ok=True)
         fd = os.open(chosen_path, flags, 0o600)
     except OSError:
         if lock_path is not None:
             raise
         runtime_dir = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
         fallback_path = os.path.join(runtime_dir, f"power-saver-tuner-{os.geteuid()}.lock")
-        os.makedirs(os.path.dirname(fallback_path), exist_ok=True)
+        fallback_dir = os.path.dirname(fallback_path)
+        if fallback_dir:
+            os.makedirs(fallback_dir, exist_ok=True)
         fd = os.open(fallback_path, flags, 0o600)
 
     try:

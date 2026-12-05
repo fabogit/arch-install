@@ -409,9 +409,11 @@
     const idleG = runs.filter((r) => r.workload === "idle" && isNum(r.gpu_w)).map((r) => r.gpu_w);
     const burstR = runs.filter((r) => r.workload === "burst" && isNum(r.rapl_w)).map((r) => r.rapl_w);
     const burstG = runs.filter((r) => r.workload === "burst" && isNum(r.gpu_w)).map((r) => r.gpu_w);
+    const stR = runs.filter((r) => r.workload === "st" && isNum(r.rapl_w)).map((r) => r.rapl_w);
+    const stG = runs.filter((r) => r.workload === "st" && isNum(r.gpu_w)).map((r) => r.gpu_w);
     const mtR = runs.filter((r) => r.workload === "mt" && isNum(r.rapl_w)).map((r) => r.rapl_w);
     const mtG = runs.filter((r) => r.workload === "mt" && isNum(r.gpu_w)).map((r) => r.gpu_w);
-    if (!idleG.length && !burstG.length && !mtG.length) {
+    if (!idleG.length && !burstG.length && !stG.length && !mtG.length) {
       return { isSoc: false, reason: "No AMDGPU power readings found", confidence: "low" };
     }
     if (idleR.length && idleG.length && mtR.length && mtG.length) {
@@ -431,6 +433,28 @@
           return {
             isSoc: false,
             reason: `Discrete GPU: AMDGPU power independent of CPU MT load (+${dg.toFixed(1)} W vs RAPL +${dr.toFixed(1)} W); added to RAPL`,
+            confidence: "high"
+          };
+        }
+      }
+    }
+    if (stR.length && stG.length && mtR.length && mtG.length) {
+      const medSr = median(stR), medSg = median(stG);
+      const medMr = median(mtR), medMg = median(mtG);
+      const dr = medMr - medSr, dg = medMg - medSg;
+      if (dr > 2.0) {
+        const ratio = dg / dr;
+        if (ratio > 0.35 && medMg <= medMr * 1.25) {
+          return {
+            isSoc: true,
+            reason: `APU SoC PPT: AMDGPU power tracks CPU ST->MT load (+${dg.toFixed(1)} W vs RAPL +${dr.toFixed(1)} W); not added to RAPL`,
+            confidence: "high"
+          };
+        }
+        if (ratio < 0.20) {
+          return {
+            isSoc: false,
+            reason: `Discrete GPU: AMDGPU power is independent of CPU ST->MT load (+${dg.toFixed(1)} W vs RAPL +${dr.toFixed(1)} W); added to RAPL`,
             confidence: "high"
           };
         }

@@ -176,6 +176,36 @@ function testSyntheticAppJs() {
   const lagDs = api.hydrateDataset(lagRaw, "lag-test.json", false);
   assert.strictEqual(lagDs.runs[0].bat_j, null, "Expected EC-lagged bat_j to be omitted");
   assert(lagDs.warnings.some((w) => w.includes("Battery EC lag")), "Expected EC lag warning");
+
+  const stMtApuRaw = {
+    meta: { timestamp: "2026-12-05T10:00:00+01:00", hostname: "Arch-StMt", args: { mode: "sweep" } },
+    calibration: { rate_units_per_s: 10000, work_units: 10000, burst_units: 100 },
+    cells: [],
+    runs: [
+      { rep: 0, profile: "performance", condition: "4600000", workload: "st", elapsed_s: 5, rapl_j: 75, rapl_avg_w: 15.0, amdgpu_avg_w_total: 16.0 },
+      { rep: 0, profile: "performance", condition: "4600000", workload: "mt", elapsed_s: 5, rapl_j: 175, rapl_avg_w: 35.0, amdgpu_avg_w_total: 36.0 }
+    ],
+    warnings: []
+  };
+  const stMtApuDs = api.hydrateDataset(stMtApuRaw, "st-mt-apu.json", false);
+  assert.strictEqual(stMtApuDs.meta.gpu_is_soc, true, "Expected st,mt-only APU sweep to be classified as SoC");
+  assert.strictEqual(stMtApuDs.meta.gpu_is_soc_confidence, "high");
+  assert.strictEqual(stMtApuDs.runs[1].total_w, stMtApuDs.runs[1].rapl_w, "Expected APU total_w to equal rapl_w");
+
+  const stMtDgpuRaw = {
+    meta: { timestamp: "2026-12-05T10:05:00+01:00", hostname: "Garuda-StMt", args: { mode: "sweep" } },
+    calibration: { rate_units_per_s: 10000, work_units: 10000, burst_units: 100 },
+    cells: [],
+    runs: [
+      { rep: 0, profile: "performance", condition: "4200000", workload: "st", elapsed_s: 5, rapl_j: 150, rapl_avg_w: 30.0, amdgpu_avg_w_total: 25.0 },
+      { rep: 0, profile: "performance", condition: "4200000", workload: "mt", elapsed_s: 5, rapl_j: 325, rapl_avg_w: 65.0, amdgpu_avg_w_total: 26.0 }
+    ],
+    warnings: []
+  };
+  const stMtDgpuDs = api.hydrateDataset(stMtDgpuRaw, "st-mt-dgpu.json", false);
+  assert.strictEqual(stMtDgpuDs.meta.gpu_is_soc, false, "Expected st,mt-only discrete GPU sweep to be classified as dGPU");
+  assert.strictEqual(stMtDgpuDs.meta.gpu_is_soc_confidence, "high");
+  assert(stMtDgpuDs.runs[1].total_w > stMtDgpuDs.runs[1].rapl_w, "Expected dGPU total_w to add gpu_w to rapl_w");
 }
 
 function testBuiltDashboardHtml() {
