@@ -1,23 +1,35 @@
 #!/usr/bin/env bash
 # Unified one-command deployment script for power-saver-tuner.
-# Installs the daemon script, machine-specific config, and systemd units either
-# locally (laptop) or remotely over SSH (desktop, mini-pc), then verifies SHA-256
-# checksums and systemd service health.
+# Installs the daemon script, machine-specific config, and systemd unit either
+# locally (laptop) or remotely over SSH (desktop, mini-pc), cleans up the legacy
+# resume unit, enforces a hardware identity guard, verifies SHA-256 + config
+# BEFORE restarting systemd, and validates real service survival after restart.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 DAEMON_SRC="${SCRIPT_DIR}/power-saver-tuner.py"
 SERVICE_SRC="${SCRIPT_DIR}/power-saver-tuner.service"
-RESUME_SRC="${SCRIPT_DIR}/power-saver-tuner-resume.service"
 
 DRY_RUN=0
+FORCE_HOST=0
+CLEANUP_PATHS=()
+
+cleanup_tmp() {
+    local p
+    for p in ${CLEANUP_PATHS[@]+"${CLEANUP_PATHS[@]}"}; do
+        [[ -n "$p" ]] && rm -rf "$p" 2>/dev/null || true
+    done
+}
+trap cleanup_tmp EXIT
 
 usage() {
     cat <<'EOF'
-Usage: deploy.sh [--dry-run] <target> [ssh-host]
+Usage: deploy.sh [--dry-run] [--force-host] <target> [ssh-host]
 
-Deploy power-saver-tuner locally or over SSH, migrate systemd units, and verify checksums.
+Deploy power-saver-tuner locally or over SSH, enforce hardware identity, clean
+up the legacy resume unit, verify checksums/config before restart, and validate
+service health.
 
 Targets:
   laptop              Deploy locally using configs/laptop.conf
@@ -26,7 +38,8 @@ Targets:
   all                 Deploy sequentially to laptop, desktop (garuda), and mini-pc (mini-pc)
 
 Options:
-  -n, --dry-run       Validate files and print planned actions/checksums without applying changes
+  -n, --dry-run       Validate local files/config and print planned actions without applying changes
+      --force-host    Bypass CPU hardware identity guard on the target host
   -h, --help          Show this help message and exit
 EOF
 }
@@ -40,65 +53,139 @@ sha256_of() {
     sha256sum "$1" | awk '{print $1}'
 }
 
+expected_cpu_regex_for() {
+    case "$1" in
+        laptop)  printf '7840U' ;;
+        desktop) printf '3700X' ;;
+        mini-pc) printf '6900HX' ;;
+        *) die "No hardware guard defined for preset: $1" ;;
+    esac
+}
+
 validate_sources() {
     local conf_src="$1"
     local path
-    for path in "$DAEMON_SRC" "$SERVICE_SRC" "$RESUME_SRC" "$conf_src"; do
+    for path in "$DAEMON_SRC" "$SERVICE_SRC" "$conf_src"; do
         [[ -r "$path" ]] || die "Required source file missing or unreadable: $path"
     done
+    python3 -B "$DAEMON_SRC" --validate-config --config "$conf_src" >/dev/null || {
+        die "Local configuration validation failed for: $conf_src"
+    }
 }
 
-# Shared installation, systemd migration, checksum verification, and status check.
+# Self-contained installer/verifier executed locally or over SSH via remote-apply.sh.
 # Arguments:
-#   $1: source directory containing the 4 staged files
-#   $2: config filename inside $1 (e.g. laptop.conf)
-#   $3..$6: expected SHA-256 digests for (daemon, conf, service, resume.service)
+#   $1: source directory containing the 3 staged files
+#   $2: preset name (laptop | desktop | mini-pc)
+#   $3: config filename inside $1 (e.g. laptop.conf)
+#   $4..$6: expected SHA-256 digests for (daemon, conf, service)
+#   $7: extended regex required against /proc/cpuinfo 'model name'
+#   $8: force_host flag (1 to bypass hardware guard, 0 to enforce)
 install_and_verify() {
     local src_dir="$1"
-    local conf_name="$2"
-    local exp_py="$3"
-    local exp_conf="$4"
-    local exp_svc="$5"
-    local exp_rsvc="$6"
+    local preset="$2"
+    local conf_name="$3"
+    local exp_py="$4"
+    local exp_conf="$5"
+    local exp_svc="$6"
+    local expected_cpu_re="$7"
+    local force_host="$8"
+
+    local host_name cpu_model dmi_product
+    host_name="$(uname -n 2>/dev/null || printf 'unknown')"
+    cpu_model="$(awk -F: '/^model name[[:space:]]*:/ {gsub(/^[[:space:]]+/, "", $2); print $2; exit}' /proc/cpuinfo 2>/dev/null || printf 'unknown')"
+    dmi_product="$(tr -d '\0\n' < /sys/class/dmi/id/product_name 2>/dev/null || printf 'unknown')"
+    echo "[deploy] Target identity: host=${host_name}, product=${dmi_product}, cpu=${cpu_model}"
+
+    if [[ "$force_host" -ne 1 ]]; then
+        if ! [[ "$cpu_model" =~ $expected_cpu_re ]]; then
+            echo "[deploy] ERROR: Hardware identity mismatch for preset '${preset}': CPU '${cpu_model}' does not match /${expected_cpu_re}/ (pass --force-host to override)." >&2
+            return 1
+        fi
+    else
+        echo "[deploy] WARNING: --force-host enabled; bypassing hardware identity check (expected /${expected_cpu_re}/)."
+    fi
 
     sudo install -m 755 "${src_dir}/power-saver-tuner.py" /usr/local/bin/power-saver-tuner.py
     sudo install -m 644 "${src_dir}/${conf_name}" /etc/power-saver-tuner.conf
     sudo install -m 644 "${src_dir}/power-saver-tuner.service" /etc/systemd/system/power-saver-tuner.service
-    sudo install -m 644 "${src_dir}/power-saver-tuner-resume.service" /etc/systemd/system/power-saver-tuner-resume.service
 
-    sudo systemctl enable --now power-profiles-daemon.service
-    sudo systemctl daemon-reload
-    sudo systemctl reenable power-saver-tuner.service
-    sudo systemctl restart power-saver-tuner.service
-    sudo systemctl enable power-saver-tuner-resume.service
-
-    local actual
+    local pair dest exp actual
     for pair in \
         "/usr/local/bin/power-saver-tuner.py:${exp_py}" \
         "/etc/power-saver-tuner.conf:${exp_conf}" \
-        "/etc/systemd/system/power-saver-tuner.service:${exp_svc}" \
-        "/etc/systemd/system/power-saver-tuner-resume.service:${exp_rsvc}"
+        "/etc/systemd/system/power-saver-tuner.service:${exp_svc}"
     do
-        local dest="${pair%%:*}"
-        local exp="${pair##*:}"
+        dest="${pair%%:*}"
+        exp="${pair##*:}"
         actual="$(sha256sum "$dest" | awk '{print $1}')"
         if [[ "$actual" != "$exp" ]]; then
-            echo "[deploy] ERROR: SHA-256 mismatch on ${dest}: expected ${exp}, got ${actual}" >&2
+            echo "[deploy] ERROR: SHA-256 mismatch on ${dest} before restart: expected ${exp}, got ${actual}" >&2
             return 1
         fi
         echo "[deploy] Verified SHA-256 ${dest}: ${actual}"
     done
 
-    sudo systemctl is-active --quiet power-saver-tuner.service || {
-        echo "[deploy] ERROR: power-saver-tuner.service is not active" >&2
+    if ! python3 -B /usr/local/bin/power-saver-tuner.py --validate-config --config /etc/power-saver-tuner.conf; then
+        echo "[deploy] ERROR: Installed config failed validation; aborting before service restart." >&2
         return 1
-    }
-    sudo systemctl is-enabled --quiet power-saver-tuner-resume.service || {
-        echo "[deploy] ERROR: power-saver-tuner-resume.service is not enabled" >&2
-        return 1
-    }
+    fi
 
-    echo "[deploy] Service status: active ($(systemctl is-active power-saver-tuner.service)), resume ($(systemctl is-enabled power-saver-tuner-resume.service))"
+    if [[ -e /etc/systemd/system/power-saver-tuner-resume.service ]] || \
+       systemctl is-enabled --quiet power-saver-tuner-resume.service 2>/dev/null || \
+       systemctl is-active --quiet power-saver-tuner-resume.service 2>/dev/null; then
+        sudo systemctl disable --now power-saver-tuner-resume.service >/dev/null 2>&1 || true
+        sudo rm -f /etc/systemd/system/power-saver-tuner-resume.service
+        echo "[deploy] Removed legacy power-saver-tuner-resume.service"
+    fi
+
+    local conflict
+    for conflict in tlp.service tuned.service auto-cpufreq.service; do
+        if systemctl is-active --quiet "$conflict" 2>/dev/null; then
+            echo "[deploy] WARNING: conflicting power management service active: ${conflict}" >&2
+        fi
+    done
+
+    sudo systemctl enable --now power-profiles-daemon.service
+    sudo systemctl daemon-reload
+    sudo systemctl reenable power-saver-tuner.service
+    sudo systemctl restart power-saver-tuner.service
+
+    if [[ "$preset" == "laptop" ]]; then
+        local card_dev perf_file cur_dpm
+        for card_dev in /sys/class/drm/card[0-9]*/device; do
+            [[ -r "${card_dev}/uevent" ]] || continue
+            grep -qx 'DRIVER=amdgpu' "${card_dev}/uevent" 2>/dev/null || continue
+            perf_file="${card_dev}/power_dpm_force_performance_level"
+            [[ -r "$perf_file" ]] || continue
+            cur_dpm="$(tr -d '\n' < "$perf_file" 2>/dev/null || true)"
+            if [[ "$cur_dpm" == "low" ]]; then
+                printf 'auto\n' | sudo tee "$perf_file" >/dev/null
+                echo "[deploy] Reset stale GPU 'low' -> 'auto' on $(basename "$(dirname "$card_dev")")"
+            fi
+        done
+    fi
+
+    sleep 2
+    local active_state="" sub_state="" main_pid="" n_restarts="" line k v
+    while IFS='=' read -r k v; do
+        case "$k" in
+            ActiveState) active_state="$v" ;;
+            SubState)    sub_state="$v" ;;
+            MainPID)     main_pid="$v" ;;
+            NRestarts)   n_restarts="$v" ;;
+        esac
+    done < <(systemctl show -p ActiveState,SubState,MainPID,NRestarts power-saver-tuner.service)
+
+    if [[ "$active_state" != "active" || "$sub_state" != "running" ]] || \
+       ! [[ "$main_pid" =~ ^[1-9][0-9]*$ ]] || \
+       ! [[ "$n_restarts" =~ ^0$ ]]; then
+        echo "[deploy] ERROR: Post-restart health check failed (ActiveState=${active_state}, SubState=${sub_state}, MainPID=${main_pid}, NRestarts=${n_restarts})" >&2
+        sudo journalctl -u power-saver-tuner.service -n 20 --no-pager >&2 || true
+        return 1
+    fi
+
+    echo "[deploy] Service status: ${active_state}/${sub_state} (MainPID=${main_pid}, NRestarts=${n_restarts})"
     sudo journalctl -u power-saver-tuner.service -n 8 --no-pager
 }
 
@@ -109,56 +196,78 @@ print_dry_run_plan() {
     local h_py="$4"
     local h_conf="$5"
     local h_svc="$6"
-    local h_rsvc="$7"
+    local expected_cpu_re="$7"
+
+    local guard_note="cpu=/${expected_cpu_re}/"
+    if [[ "$FORCE_HOST" -eq 1 ]]; then
+        guard_note="${guard_note} (BYPASSED via --force-host)"
+    elif [[ "$mode" == "local" ]]; then
+        local local_cpu
+        local_cpu="$(awk -F: '/^model name[[:space:]]*:/ {gsub(/^[[:space:]]+/, "", $2); print $2; exit}' /proc/cpuinfo 2>/dev/null || printf 'unknown')"
+        if [[ "$local_cpu" =~ $expected_cpu_re ]]; then
+            guard_note="${guard_note} (local match: OK)"
+        else
+            guard_note="${guard_note} (local mismatch: '${local_cpu}')"
+        fi
+    fi
 
     echo "[dry-run] Target: ${target} (${mode})"
-    echo "[dry-run]   power-saver-tuner.py          -> /usr/local/bin/power-saver-tuner.py (0755, sha256=${h_py})"
+    echo "[dry-run]   guard   : ${guard_note}"
+    echo "[dry-run]   config  : --validate-config OK ($(basename "$conf_src"))"
+    echo "[dry-run]   power-saver-tuner.py      -> /usr/local/bin/power-saver-tuner.py (0755, sha256=${h_py})"
     echo "[dry-run]   configs/$(basename "$conf_src") -> /etc/power-saver-tuner.conf (0644, sha256=${h_conf})"
-    echo "[dry-run]   power-saver-tuner.service     -> /etc/systemd/system/power-saver-tuner.service (0644, sha256=${h_svc})"
-    echo "[dry-run]   power-saver-tuner-resume.service -> /etc/systemd/system/power-saver-tuner-resume.service (0644, sha256=${h_rsvc})"
-    echo "[dry-run]   systemd: enable --now power-profiles-daemon, daemon-reload, reenable + restart power-saver-tuner.service, enable power-saver-tuner-resume.service"
+    echo "[dry-run]   power-saver-tuner.service -> /etc/systemd/system/power-saver-tuner.service (0644, sha256=${h_svc})"
+    echo "[dry-run]   verify  : SHA-256 + --validate-config BEFORE systemd restart"
+    echo "[dry-run]   cleanup : disable --now & remove legacy power-saver-tuner-resume.service if present"
+    echo "[dry-run]   systemd : enable --now power-profiles-daemon, daemon-reload, reenable + restart power-saver-tuner.service"
+    if [[ "$target" == "laptop" ]]; then
+        echo "[dry-run]   gpu     : reset stale amdgpu 'low' -> 'auto' if found after restart"
+    fi
+    echo "[dry-run]   health  : sleep 2s + verify ActiveState=active, SubState=running, MainPID>0, NRestarts=0"
 }
 
 deploy_local() {
     local preset="laptop"
     local conf_src="${SCRIPT_DIR}/configs/${preset}.conf"
+    local expected_cpu_re
+    expected_cpu_re="$(expected_cpu_regex_for "$preset")"
     validate_sources "$conf_src"
 
-    local h_py h_conf h_svc h_rsvc
+    local h_py h_conf h_svc
     h_py="$(sha256_of "$DAEMON_SRC")"
     h_conf="$(sha256_of "$conf_src")"
     h_svc="$(sha256_of "$SERVICE_SRC")"
-    h_rsvc="$(sha256_of "$RESUME_SRC")"
 
     if [[ "$DRY_RUN" -eq 1 ]]; then
-        print_dry_run_plan "$preset" "local" "$conf_src" "$h_py" "$h_conf" "$h_svc" "$h_rsvc"
+        print_dry_run_plan "$preset" "local" "$conf_src" "$h_py" "$h_conf" "$h_svc" "$expected_cpu_re"
         return 0
     fi
 
     echo "=== Deploying ${preset} locally ==="
     local stage_dir
     stage_dir="$(mktemp -d "${TMPDIR:-/tmp}/pst-local-deploy.XXXXXX")"
-    trap "rm -rf $(printf '%q' "$stage_dir"); trap - RETURN" RETURN
-    cp "$DAEMON_SRC" "$SERVICE_SRC" "$RESUME_SRC" "$stage_dir/"
+    CLEANUP_PATHS+=("$stage_dir")
+    cp "$DAEMON_SRC" "$SERVICE_SRC" "$stage_dir/"
     cp "$conf_src" "${stage_dir}/${preset}.conf"
 
-    install_and_verify "$stage_dir" "${preset}.conf" "$h_py" "$h_conf" "$h_svc" "$h_rsvc"
+    install_and_verify "$stage_dir" "$preset" "${preset}.conf" "$h_py" "$h_conf" "$h_svc" "$expected_cpu_re" "$FORCE_HOST"
 }
 
 deploy_remote() {
     local preset="$1"
     local ssh_host="$2"
     local conf_src="${SCRIPT_DIR}/configs/${preset}.conf"
+    local expected_cpu_re
+    expected_cpu_re="$(expected_cpu_regex_for "$preset")"
     validate_sources "$conf_src"
 
-    local h_py h_conf h_svc h_rsvc
+    local h_py h_conf h_svc
     h_py="$(sha256_of "$DAEMON_SRC")"
     h_conf="$(sha256_of "$conf_src")"
     h_svc="$(sha256_of "$SERVICE_SRC")"
-    h_rsvc="$(sha256_of "$RESUME_SRC")"
 
     if [[ "$DRY_RUN" -eq 1 ]]; then
-        print_dry_run_plan "$preset" "ssh:${ssh_host}" "$conf_src" "$h_py" "$h_conf" "$h_svc" "$h_rsvc"
+        print_dry_run_plan "$preset" "ssh:${ssh_host}" "$conf_src" "$h_py" "$h_conf" "$h_svc" "$expected_cpu_re"
         return 0
     fi
 
@@ -174,7 +283,7 @@ deploy_remote() {
 
     local local_tmp remote_runner
     local_tmp="$(mktemp -d "${TMPDIR:-/tmp}/pst-remote-runner.XXXXXX")"
-    trap "rm -rf $(printf '%q' "$local_tmp"); trap - RETURN" RETURN
+    CLEANUP_PATHS+=("$local_tmp")
     remote_runner="${local_tmp}/remote-apply.sh"
     {
         echo '#!/usr/bin/env bash'
@@ -188,15 +297,15 @@ deploy_remote() {
     chmod 700 "$remote_runner"
 
     # Ensure remote staging directory is cleaned up if scp fails before remote-apply.sh runs.
-    if ! scp "$DAEMON_SRC" "$SERVICE_SRC" "$RESUME_SRC" "$conf_src" "$remote_runner" "${ssh_host}:${remote_stage}/"; then
+    if ! scp "$DAEMON_SRC" "$SERVICE_SRC" "$conf_src" "$remote_runner" "${ssh_host}:${remote_stage}/"; then
         ssh "$ssh_host" "rm -rf '${remote_stage}'" || true
         die "Failed to copy deployment files to ${ssh_host}:${remote_stage}"
     fi
-    rm -rf "$local_tmp"
 
     # Execute uploaded runner via simple single-quoted args (compatible with fish and POSIX shells)
     # while keeping ssh -t PTY stdin free for sudo password prompts.
-    ssh -t "$ssh_host" "bash '${remote_stage}/remote-apply.sh' '${remote_stage}' '${preset}.conf' '${h_py}' '${h_conf}' '${h_svc}' '${h_rsvc}'"
+    ssh -t "$ssh_host" \
+        "bash '${remote_stage}/remote-apply.sh' '${remote_stage}' '${preset}' '${preset}.conf' '${h_py}' '${h_conf}' '${h_svc}' '${expected_cpu_re}' '${FORCE_HOST}'"
 }
 
 parse_args() {
@@ -205,6 +314,10 @@ parse_args() {
         case "$1" in
             -n|--dry-run)
                 DRY_RUN=1
+                shift
+                ;;
+            --force-host)
+                FORCE_HOST=1
                 shift
                 ;;
             -h|--help)
@@ -257,9 +370,26 @@ main() {
                 usage >&2
                 exit 2
             fi
-            deploy_local
-            deploy_remote "desktop" "garuda"
-            deploy_remote "mini-pc" "mini-pc"
+            local succeeded=() failed=()
+            if deploy_local; then
+                succeeded+=("laptop")
+            else
+                failed+=("laptop")
+            fi
+            if deploy_remote "desktop" "garuda"; then
+                succeeded+=("desktop")
+            else
+                failed+=("desktop")
+            fi
+            if deploy_remote "mini-pc" "mini-pc"; then
+                succeeded+=("mini-pc")
+            else
+                failed+=("mini-pc")
+            fi
+            echo "=== Deployment Summary ==="
+            echo "  Succeeded: ${succeeded[*]:-none}"
+            echo "  Failed   : ${failed[*]:-none}"
+            [[ "${#failed[@]}" -eq 0 ]]
             ;;
         *)
             echo "[deploy] ERROR: Invalid target: $TARGET" >&2
