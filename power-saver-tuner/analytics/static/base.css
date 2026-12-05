@@ -1,0 +1,101 @@
+* { box-sizing: border-box; }
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  background-color: var(--background);
+  color: var(--foreground);
+}
+select {
+  max-width: 100%;
+  min-width: 0;
+}
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.sidebar-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.sidebar-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+.svg-chart { display: block; width: 100%; height: auto; }
+.svg-chart text { font-family: inherit; }
+.mini-bar-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--secondary);
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+}
+.mini-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--primary);
+}
+.term-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 12px;
+  line-height: 1.1;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background-color: var(--secondary);
+  color: var(--muted-foreground);
+  cursor: pointer;
+  vertical-align: middle;
+}
+.term-chip:hover {
+  border-color: var(--primary);
+  color: var(--foreground);
+}
+.table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.data-table th,
+.data-table td {
+  white-space: nowrap;
+}
+.data-table th:first-child,
+.data-table td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background-color: var(--card);
+  box-shadow: 1px 0 0 var(--card-border);
+}
+@media (max-width: 640px) {
+  .data-table th,
+  .data-table td {
+    padding-left: 0.45rem;
+    padding-right: 0.45rem;
+  }
+}
+details.audit-accordion > summary {
+  list-style: none;
+  cursor: pointer;
+}
+details.audit-accordion > summary::-webkit-details-marker {
+  display: none;
+}
+details.audit-accordion > summary .audit-chevron {
+  display: inline-block;
+  transition: transform 0.15s ease;
+}
+details.audit-accordion[open] > summary .audit-chevron {
+  transform: rotate(90deg);
+}
+.collapse-trigger .audit-chevron {
+  display: inline-block;
+  transition: transform 0.15s ease;
+}
+.collapse-trigger[aria-expanded="true"] .audit-chevron {
+  transform: rotate(90deg);
+}

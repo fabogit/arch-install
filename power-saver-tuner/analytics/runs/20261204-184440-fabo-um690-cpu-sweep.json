@@ -1,0 +1,1963 @@
+{
+  "meta": {
+    "timestamp": "2026-12-04T18:44:41.621313+01:00",
+    "hostname": "fabo-um690",
+    "kernel": "7.3.6-zen1-2-zen",
+    "ppd_version": "client: 0.30\ndaemon: 0.30",
+    "amd_pstate_status": "active",
+    "cpu_count": 16,
+    "ac_online": null,
+    "config_sha256": "48180111e7e73a07e99089131c371f472dbb86d4872aadbf75c185d07b9b2c3c",
+    "rapl_available": true,
+    "gpu_power_sensors": {
+      "card0": {
+        "path": "/sys/class/drm/card0/device/hwmon/hwmon0/power1_input",
+        "label": "PPT"
+      }
+    },
+    "k10temp": "/sys/class/hwmon/hwmon1",
+    "original_profile": "power-saver",
+    "original_service_active": false,
+    "args": {
+      "mode": "sweep",
+      "profiles": [
+        "power-saver",
+        "balanced"
+      ],
+      "sweep_profile": "performance",
+      "sweep_caps": "base,3800,4200,4600,boost",
+      "sweep_gpu": [
+        "auto"
+      ],
+      "workloads": [
+        "st",
+        "mt"
+      ],
+      "reps": 2,
+      "idle_seconds": 30.0,
+      "burst_seconds": 30.0,
+      "burst_period_ms": 100.0,
+      "burst_chunk_ms": 15.0,
+      "work_seconds": 5.0,
+      "work_units": null,
+      "burst_units": null,
+      "cooldown": 20.0,
+      "cool_margin": 3.0,
+      "cool_target": null,
+      "cool_max_wait": 90.0,
+      "sample_interval": 1.0,
+      "work_timeout": 900.0,
+      "service": "power-saver-tuner.service",
+      "out": "/home/fabo/pst-bench/runs/mini-pc-20261204-184437/20261204-184440-fabo-um690-cpu-sweep.json",
+      "plan": false
+    }
+  },
+  "calibration": {
+    "rate_units_per_s": 12485.39769465143,
+    "work_units": 62427,
+    "burst_units": 187
+  },
+  "cells": [
+    {
+      "rep": 0,
+      "profile": "performance",
+      "condition": "base",
+      "state": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "3301000"
+        ],
+        "boost": [
+          "0"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "settled": true
+    },
+    {
+      "rep": 0,
+      "profile": "performance",
+      "condition": "3800MHz",
+      "state": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "3800000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "settled": true
+    },
+    {
+      "rep": 0,
+      "profile": "performance",
+      "condition": "4200MHz",
+      "state": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4200000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "settled": true
+    },
+    {
+      "rep": 0,
+      "profile": "performance",
+      "condition": "4600MHz",
+      "state": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4600000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "settled": true
+    },
+    {
+      "rep": 0,
+      "profile": "performance",
+      "condition": "boost",
+      "state": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4936631"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "settled": true
+    },
+    {
+      "rep": 1,
+      "profile": "performance",
+      "condition": "boost",
+      "state": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4936631"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "settled": true
+    },
+    {
+      "rep": 1,
+      "profile": "performance",
+      "condition": "4600MHz",
+      "state": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4600000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "settled": true
+    },
+    {
+      "rep": 1,
+      "profile": "performance",
+      "condition": "4200MHz",
+      "state": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4200000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "settled": true
+    },
+    {
+      "rep": 1,
+      "profile": "performance",
+      "condition": "3800MHz",
+      "state": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "3800000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "settled": true
+    },
+    {
+      "rep": 1,
+      "profile": "performance",
+      "condition": "base",
+      "state": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "3301000"
+        ],
+        "boost": [
+          "0"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "settled": true
+    }
+  ],
+  "runs": [
+    {
+      "elapsed_s": 7.684851563999985,
+      "rapl_j": 49.490025,
+      "rapl_avg_w": 6.439945467761295,
+      "amdgpu_avg_w": {
+        "card0": 6.913777777777778
+      },
+      "amdgpu_avg_w_total": 6.913777777777778,
+      "bat_avg_w": null,
+      "bat_j": null,
+      "temp_start_c": 29.75,
+      "temp_max_c": 30.375,
+      "freq_mean_mhz": 1458.967472222222,
+      "freq_max_mhz": 1911.108,
+      "freq_peak_core_mean_mhz": 3260.8784444444445,
+      "freq_peak_core_max_mhz": 3267.68,
+      "duration_s": 7.684638511000003,
+      "workers": 1,
+      "units_per_worker": 62427,
+      "rep": 0,
+      "profile": "performance",
+      "condition": "base",
+      "workload": "st",
+      "cooldown_s": 20.000792077,
+      "ac_online": null,
+      "state_before": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "3301000"
+        ],
+        "boost": [
+          "0"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "state_after": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "3301000"
+        ],
+        "boost": [
+          "0"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      }
+    },
+    {
+      "elapsed_s": 9.870466418000035,
+      "rapl_j": 239.681834,
+      "rapl_avg_w": 24.28272625120431,
+      "amdgpu_avg_w": {
+        "card0": 21.681818181818183
+      },
+      "amdgpu_avg_w_total": 21.681818181818183,
+      "bat_avg_w": null,
+      "bat_j": null,
+      "temp_start_c": 29.625,
+      "temp_max_c": 39.75,
+      "freq_mean_mhz": 2983.3751931818183,
+      "freq_max_mhz": 3256.0724375,
+      "freq_peak_core_mean_mhz": 3254.674090909091,
+      "freq_peak_core_max_mhz": 3269.027,
+      "duration_s": 9.870339027,
+      "workers": 16,
+      "units_per_worker": 62427,
+      "rep": 0,
+      "profile": "performance",
+      "condition": "base",
+      "workload": "mt",
+      "cooldown_s": 20.00093446300002,
+      "ac_online": null,
+      "state_before": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "3301000"
+        ],
+        "boost": [
+          "0"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "state_after": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "3301000"
+        ],
+        "boost": [
+          "0"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      }
+    },
+    {
+      "elapsed_s": 6.562390548999986,
+      "rapl_j": 42.578197,
+      "rapl_avg_w": 6.488214421570553,
+      "amdgpu_avg_w": {
+        "card0": 6.857
+      },
+      "amdgpu_avg_w_total": 6.857,
+      "bat_avg_w": null,
+      "bat_j": null,
+      "temp_start_c": 31.375,
+      "temp_max_c": 33.0,
+      "freq_mean_mhz": 1491.7471328125,
+      "freq_max_mhz": 2059.326375,
+      "freq_peak_core_mean_mhz": 3767.1885,
+      "freq_peak_core_max_mhz": 3768.259,
+      "duration_s": 6.562263093000013,
+      "workers": 1,
+      "units_per_worker": 62427,
+      "rep": 0,
+      "profile": "performance",
+      "condition": "3800MHz",
+      "workload": "st",
+      "cooldown_s": 20.00079012799995,
+      "ac_online": null,
+      "state_before": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "3800000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "state_after": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "3800000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      }
+    },
+    {
+      "elapsed_s": 8.584807860000012,
+      "rapl_j": 298.485937,
+      "rapl_avg_w": 34.76908765666883,
+      "amdgpu_avg_w": {
+        "card0": 29.8226
+      },
+      "amdgpu_avg_w_total": 29.8226,
+      "bat_avg_w": null,
+      "bat_j": null,
+      "temp_start_c": 31.0,
+      "temp_max_c": 45.75,
+      "freq_mean_mhz": 3354.95908125,
+      "freq_max_mhz": 3757.3281875,
+      "freq_peak_core_mean_mhz": 3757.5413,
+      "freq_peak_core_max_mhz": 3768.231,
+      "duration_s": 8.584687347999989,
+      "workers": 16,
+      "units_per_worker": 62427,
+      "rep": 0,
+      "profile": "performance",
+      "condition": "3800MHz",
+      "workload": "mt",
+      "cooldown_s": 20.000836507999963,
+      "ac_online": null,
+      "state_before": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "3800000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "state_after": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "3800000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      }
+    },
+    {
+      "elapsed_s": 5.887432391999994,
+      "rapl_j": 51.210258,
+      "rapl_avg_w": 8.698232878153458,
+      "amdgpu_avg_w": {
+        "card0": 8.902
+      },
+      "amdgpu_avg_w_total": 8.902,
+      "bat_avg_w": null,
+      "bat_j": null,
+      "temp_start_c": 32.875,
+      "temp_max_c": 37.0,
+      "freq_mean_mhz": 1439.0954375000001,
+      "freq_max_mhz": 1995.1285,
+      "freq_peak_core_mean_mhz": 4190.917571428571,
+      "freq_peak_core_max_mhz": 4192.27,
+      "duration_s": 5.887236198000039,
+      "workers": 1,
+      "units_per_worker": 62427,
+      "rep": 0,
+      "profile": "performance",
+      "condition": "4200MHz",
+      "workload": "st",
+      "cooldown_s": 26.003429255000015,
+      "ac_online": null,
+      "state_before": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4200000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "state_after": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4200000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      }
+    },
+    {
+      "elapsed_s": 7.725954467000008,
+      "rapl_j": 412.59585,
+      "rapl_avg_w": 53.403867672573945,
+      "amdgpu_avg_w": {
+        "card0": 44.57966666666667
+      },
+      "amdgpu_avg_w_total": 44.57966666666667,
+      "bat_avg_w": null,
+      "bat_j": null,
+      "temp_start_c": 33.0,
+      "temp_max_c": 55.375,
+      "freq_mean_mhz": 3749.5336875000003,
+      "freq_max_mhz": 4190.4639375,
+      "freq_peak_core_mean_mhz": 4188.084444444445,
+      "freq_peak_core_max_mhz": 4192.411,
+      "duration_s": 7.725837286000001,
+      "workers": 16,
+      "units_per_worker": 62427,
+      "rep": 0,
+      "profile": "performance",
+      "condition": "4200MHz",
+      "workload": "mt",
+      "cooldown_s": 22.001630686999988,
+      "ac_online": null,
+      "state_before": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4200000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "state_after": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4200000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      }
+    },
+    {
+      "elapsed_s": 5.388394682000012,
+      "rapl_j": 58.349628,
+      "rapl_avg_w": 10.828759109817538,
+      "amdgpu_avg_w": {
+        "card0": 11.890857142857143
+      },
+      "amdgpu_avg_w_total": 11.890857142857143,
+      "bat_avg_w": null,
+      "bat_j": null,
+      "temp_start_c": 35.375,
+      "temp_max_c": 42.125,
+      "freq_mean_mhz": 1572.0039285714286,
+      "freq_max_mhz": 2123.2590625,
+      "freq_peak_core_mean_mhz": 4566.718,
+      "freq_peak_core_max_mhz": 4572.899,
+      "duration_s": 5.388262420999979,
+      "workers": 1,
+      "units_per_worker": 62427,
+      "rep": 0,
+      "profile": "performance",
+      "condition": "4600MHz",
+      "workload": "st",
+      "cooldown_s": 26.00305238599998,
+      "ac_online": null,
+      "state_before": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4600000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "state_after": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4600000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      }
+    },
+    {
+      "elapsed_s": 7.562847050000073,
+      "rapl_j": 486.980446,
+      "rapl_avg_w": 64.39115359340703,
+      "amdgpu_avg_w": {
+        "card0": 32.146
+      },
+      "amdgpu_avg_w_total": 32.146,
+      "bat_avg_w": null,
+      "bat_j": null,
+      "temp_start_c": 34.375,
+      "temp_max_c": 62.5,
+      "freq_mean_mhz": 3679.6391527777773,
+      "freq_max_mhz": 4300.9468125,
+      "freq_peak_core_mean_mhz": 4345.561777777778,
+      "freq_peak_core_max_mhz": 4587.774,
+      "duration_s": 7.562750218000019,
+      "workers": 16,
+      "units_per_worker": 62427,
+      "rep": 0,
+      "profile": "performance",
+      "condition": "4600MHz",
+      "workload": "mt",
+      "cooldown_s": 26.003300969999998,
+      "ac_online": null,
+      "state_before": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4600000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "state_after": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4600000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      }
+    },
+    {
+      "elapsed_s": 5.2600500379999175,
+      "rapl_j": 88.811432,
+      "rapl_avg_w": 16.884142043973725,
+      "amdgpu_avg_w": {
+        "card0": 16.904
+      },
+      "amdgpu_avg_w_total": 16.904,
+      "bat_avg_w": null,
+      "bat_j": null,
+      "temp_start_c": 38.25,
+      "temp_max_c": 51.625,
+      "freq_mean_mhz": 1634.5007232142857,
+      "freq_max_mhz": 1925.164125,
+      "freq_peak_core_mean_mhz": 4908.949,
+      "freq_peak_core_max_mhz": 4916.16,
+      "duration_s": 5.259928347000027,
+      "workers": 1,
+      "units_per_worker": 62427,
+      "rep": 0,
+      "profile": "performance",
+      "condition": "boost",
+      "workload": "st",
+      "cooldown_s": 26.003361466,
+      "ac_online": null,
+      "state_before": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4936631"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "state_after": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4936631"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      }
+    },
+    {
+      "elapsed_s": 7.528235625999969,
+      "rapl_j": 486.854507,
+      "rapl_avg_w": 64.67046612071624,
+      "amdgpu_avg_w": {
+        "card0": 18.506555555555554
+      },
+      "amdgpu_avg_w_total": 18.506555555555554,
+      "bat_avg_w": null,
+      "bat_j": null,
+      "temp_start_c": 37.125,
+      "temp_max_c": 64.125,
+      "freq_mean_mhz": 3700.1146180555556,
+      "freq_max_mhz": 4361.8929375,
+      "freq_peak_core_mean_mhz": 4391.537,
+      "freq_peak_core_max_mhz": 4861.71,
+      "duration_s": 7.528142402999947,
+      "workers": 16,
+      "units_per_worker": 62427,
+      "rep": 0,
+      "profile": "performance",
+      "condition": "boost",
+      "workload": "mt",
+      "cooldown_s": 26.00294030300006,
+      "ac_online": null,
+      "state_before": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4936631"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "state_after": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4936631"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      }
+    },
+    {
+      "elapsed_s": 5.026826822999965,
+      "rapl_j": 86.373188,
+      "rapl_avg_w": 17.182447504418555,
+      "amdgpu_avg_w": {
+        "card0": 16.619714285714284
+      },
+      "amdgpu_avg_w_total": 16.619714285714284,
+      "bat_avg_w": null,
+      "bat_j": null,
+      "temp_start_c": 39.0,
+      "temp_max_c": 52.25,
+      "freq_mean_mhz": 1549.9099285714287,
+      "freq_max_mhz": 2266.6218125,
+      "freq_peak_core_mean_mhz": 4905.245571428571,
+      "freq_peak_core_max_mhz": 4916.093,
+      "duration_s": 5.026733981999996,
+      "workers": 1,
+      "units_per_worker": 62427,
+      "rep": 1,
+      "profile": "performance",
+      "condition": "boost",
+      "workload": "st",
+      "cooldown_s": 26.00374469099995,
+      "ac_online": null,
+      "state_before": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4936631"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "state_after": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4936631"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      }
+    },
+    {
+      "elapsed_s": 7.489149850999979,
+      "rapl_j": 483.914061,
+      "rapl_avg_w": 64.6153529609754,
+      "amdgpu_avg_w": {
+        "card0": 39.75377777777778
+      },
+      "amdgpu_avg_w_total": 39.75377777777778,
+      "bat_avg_w": null,
+      "bat_j": null,
+      "temp_start_c": 38.0,
+      "temp_max_c": 64.75,
+      "freq_mean_mhz": 3736.8810138888894,
+      "freq_max_mhz": 4326.45575,
+      "freq_peak_core_mean_mhz": 4428.309,
+      "freq_peak_core_max_mhz": 4900.134,
+      "duration_s": 7.489037544000098,
+      "workers": 16,
+      "units_per_worker": 62427,
+      "rep": 1,
+      "profile": "performance",
+      "condition": "boost",
+      "workload": "mt",
+      "cooldown_s": 26.00325998099993,
+      "ac_online": null,
+      "state_before": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4936631"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "state_after": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4936631"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      }
+    },
+    {
+      "elapsed_s": 5.400374646000046,
+      "rapl_j": 58.916142,
+      "rapl_avg_w": 10.909639767981293,
+      "amdgpu_avg_w": {
+        "card0": 11.427999999999999
+      },
+      "amdgpu_avg_w_total": 11.427999999999999,
+      "bat_avg_w": null,
+      "bat_j": null,
+      "temp_start_c": 37.75,
+      "temp_max_c": 44.5,
+      "freq_mean_mhz": 1460.1023571428573,
+      "freq_max_mhz": 2076.5606875,
+      "freq_peak_core_mean_mhz": 4566.631142857143,
+      "freq_peak_core_max_mhz": 4570.32,
+      "duration_s": 5.400265386000001,
+      "workers": 1,
+      "units_per_worker": 62427,
+      "rep": 1,
+      "profile": "performance",
+      "condition": "4600MHz",
+      "workload": "st",
+      "cooldown_s": 26.002787006999938,
+      "ac_online": null,
+      "state_before": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4600000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "state_after": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4600000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      }
+    },
+    {
+      "elapsed_s": 7.540122056999962,
+      "rapl_j": 487.012412,
+      "rapl_avg_w": 64.58946000056805,
+      "amdgpu_avg_w": {
+        "card0": 32.181333333333335
+      },
+      "amdgpu_avg_w_total": 32.181333333333335,
+      "bat_avg_w": null,
+      "bat_j": null,
+      "temp_start_c": 36.5,
+      "temp_max_c": 64.75,
+      "freq_mean_mhz": 3739.230027777778,
+      "freq_max_mhz": 4400.6536875,
+      "freq_peak_core_mean_mhz": 4262.0233333333335,
+      "freq_peak_core_max_mhz": 4566.823,
+      "duration_s": 7.540005963999988,
+      "workers": 16,
+      "units_per_worker": 62427,
+      "rep": 1,
+      "profile": "performance",
+      "condition": "4600MHz",
+      "workload": "mt",
+      "cooldown_s": 26.003312008999956,
+      "ac_online": null,
+      "state_before": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4600000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "state_after": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4600000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      }
+    },
+    {
+      "elapsed_s": 5.874317105000046,
+      "rapl_j": 54.725411,
+      "rapl_avg_w": 9.316046447921469,
+      "amdgpu_avg_w": {
+        "card0": 9.892285714285714
+      },
+      "amdgpu_avg_w_total": 9.892285714285714,
+      "bat_avg_w": null,
+      "bat_j": null,
+      "temp_start_c": 36.5,
+      "temp_max_c": 40.625,
+      "freq_mean_mhz": 1596.635375,
+      "freq_max_mhz": 2121.85125,
+      "freq_peak_core_mean_mhz": 4191.682857142857,
+      "freq_peak_core_max_mhz": 4192.5,
+      "duration_s": 5.87422144300001,
+      "workers": 1,
+      "units_per_worker": 62427,
+      "rep": 1,
+      "profile": "performance",
+      "condition": "4200MHz",
+      "workload": "st",
+      "cooldown_s": 36.007184403999986,
+      "ac_online": null,
+      "state_before": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4200000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "state_after": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4200000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      }
+    },
+    {
+      "elapsed_s": 7.7129964250000285,
+      "rapl_j": 417.443989,
+      "rapl_avg_w": 54.1221551259825,
+      "amdgpu_avg_w": {
+        "card0": 43.940555555555555
+      },
+      "amdgpu_avg_w_total": 43.940555555555555,
+      "bat_avg_w": null,
+      "bat_j": null,
+      "temp_start_c": 35.375,
+      "temp_max_c": 58.75,
+      "freq_mean_mhz": 3665.4470486111113,
+      "freq_max_mhz": 4185.495125,
+      "freq_peak_core_mean_mhz": 4101.6179999999995,
+      "freq_peak_core_max_mhz": 4185.733,
+      "duration_s": 7.712873241000011,
+      "workers": 16,
+      "units_per_worker": 62427,
+      "rep": 1,
+      "profile": "performance",
+      "condition": "4200MHz",
+      "workload": "mt",
+      "cooldown_s": 28.004451995000068,
+      "ac_online": null,
+      "state_before": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4200000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "state_after": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "4200000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      }
+    },
+    {
+      "elapsed_s": 6.5511901459999535,
+      "rapl_j": 42.468797,
+      "rapl_avg_w": 6.482607900784369,
+      "amdgpu_avg_w": {
+        "card0": 6.816875
+      },
+      "amdgpu_avg_w_total": 6.816875,
+      "bat_avg_w": null,
+      "bat_j": null,
+      "temp_start_c": 35.875,
+      "temp_max_c": 37.25,
+      "freq_mean_mhz": 1532.5975,
+      "freq_max_mhz": 2028.9043125,
+      "freq_peak_core_mean_mhz": 3765.9185,
+      "freq_peak_core_max_mhz": 3767.983,
+      "duration_s": 6.551058966000028,
+      "workers": 1,
+      "units_per_worker": 62427,
+      "rep": 1,
+      "profile": "performance",
+      "condition": "3800MHz",
+      "workload": "st",
+      "cooldown_s": 28.004123052999944,
+      "ac_online": null,
+      "state_before": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "3800000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "state_after": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "3800000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      }
+    },
+    {
+      "elapsed_s": 8.574749061000034,
+      "rapl_j": 300.320452,
+      "rapl_avg_w": 35.023818173983386,
+      "amdgpu_avg_w": {
+        "card0": 30.4925
+      },
+      "amdgpu_avg_w_total": 30.4925,
+      "bat_avg_w": null,
+      "bat_j": null,
+      "temp_start_c": 34.75,
+      "temp_max_c": 49.625,
+      "freq_mean_mhz": 3338.06618125,
+      "freq_max_mhz": 3766.585125,
+      "freq_peak_core_mean_mhz": 3762.1528,
+      "freq_peak_core_max_mhz": 3768.282,
+      "duration_s": 8.574628700999938,
+      "workers": 16,
+      "units_per_worker": 62427,
+      "rep": 1,
+      "profile": "performance",
+      "condition": "3800MHz",
+      "workload": "mt",
+      "cooldown_s": 26.003375463999987,
+      "ac_online": null,
+      "state_before": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "3800000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "state_after": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "3800000"
+        ],
+        "boost": [
+          "1"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      }
+    },
+    {
+      "elapsed_s": 7.555113650999942,
+      "rapl_j": 45.894432,
+      "rapl_avg_w": 6.074618347260167,
+      "amdgpu_avg_w": {
+        "card0": 5.989222222222222
+      },
+      "amdgpu_avg_w_total": 5.989222222222222,
+      "bat_avg_w": null,
+      "bat_j": null,
+      "temp_start_c": 35.375,
+      "temp_max_c": 35.625,
+      "freq_mean_mhz": 1444.6981875,
+      "freq_max_mhz": 2047.0435,
+      "freq_peak_core_mean_mhz": 3264.7916666666665,
+      "freq_peak_core_max_mhz": 3269.126,
+      "duration_s": 7.554993341999989,
+      "workers": 1,
+      "units_per_worker": 62427,
+      "rep": 1,
+      "profile": "performance",
+      "condition": "base",
+      "workload": "st",
+      "cooldown_s": 26.003617077999934,
+      "ac_online": null,
+      "state_before": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "3301000"
+        ],
+        "boost": [
+          "0"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "state_after": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "3301000"
+        ],
+        "boost": [
+          "0"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      }
+    },
+    {
+      "elapsed_s": 9.966837949000023,
+      "rapl_j": 240.145388,
+      "rapl_avg_w": 24.094440907820104,
+      "amdgpu_avg_w": {
+        "card0": 21.581636363636363
+      },
+      "amdgpu_avg_w_total": 21.581636363636363,
+      "bat_avg_w": null,
+      "bat_j": null,
+      "temp_start_c": 34.625,
+      "temp_max_c": 43.875,
+      "freq_mean_mhz": 3071.1437897727274,
+      "freq_max_mhz": 3255.065875,
+      "freq_peak_core_mean_mhz": 3256.8634545454547,
+      "freq_peak_core_max_mhz": 3272.099,
+      "duration_s": 9.96671381300007,
+      "workers": 16,
+      "units_per_worker": 62427,
+      "rep": 1,
+      "profile": "performance",
+      "condition": "base",
+      "workload": "mt",
+      "cooldown_s": 26.003469869000014,
+      "ac_online": null,
+      "state_before": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "3301000"
+        ],
+        "boost": [
+          "0"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      },
+      "state_after": {
+        "profile": "performance",
+        "global_boost": "1",
+        "scaling_governor": [
+          "performance"
+        ],
+        "energy_performance_preference": [
+          "performance"
+        ],
+        "scaling_min_freq": [
+          "1100334"
+        ],
+        "scaling_max_freq": [
+          "3301000"
+        ],
+        "boost": [
+          "0"
+        ],
+        "gpu_dpm": {
+          "card0": "auto"
+        }
+      }
+    }
+  ],
+  "summary": [
+    {
+      "profile": "performance",
+      "workload": "st",
+      "metric": "rapl_j",
+      "unit": "J",
+      "base": {
+        "median": 47.6922285,
+        "min": 45.894432,
+        "max": 49.490025,
+        "n": 2
+      },
+      "3800MHz": {
+        "median": 42.523497000000006,
+        "min": 42.468797,
+        "max": 42.578197,
+        "n": 2
+      },
+      "4200MHz": {
+        "median": 52.9678345,
+        "min": 51.210258,
+        "max": 54.725411,
+        "n": 2
+      },
+      "4600MHz": {
+        "median": 58.632885,
+        "min": 58.349628,
+        "max": 58.916142,
+        "n": 2
+      },
+      "boost": {
+        "median": 87.59231,
+        "min": 86.373188,
+        "max": 88.811432,
+        "n": 2
+      }
+    },
+    {
+      "profile": "performance",
+      "workload": "st",
+      "metric": "duration_s",
+      "unit": "s",
+      "base": {
+        "median": 7.619815926499996,
+        "min": 7.554993341999989,
+        "max": 7.684638511000003,
+        "n": 2
+      },
+      "3800MHz": {
+        "median": 6.55666102950002,
+        "min": 6.551058966000028,
+        "max": 6.562263093000013,
+        "n": 2
+      },
+      "4200MHz": {
+        "median": 5.880728820500025,
+        "min": 5.87422144300001,
+        "max": 5.887236198000039,
+        "n": 2
+      },
+      "4600MHz": {
+        "median": 5.39426390349999,
+        "min": 5.388262420999979,
+        "max": 5.400265386000001,
+        "n": 2
+      },
+      "boost": {
+        "median": 5.143331164500012,
+        "min": 5.026733981999996,
+        "max": 5.259928347000027,
+        "n": 2
+      }
+    },
+    {
+      "profile": "performance",
+      "workload": "st",
+      "metric": "temp_max_c",
+      "unit": "C",
+      "base": {
+        "median": 33.0,
+        "min": 30.375,
+        "max": 35.625,
+        "n": 2
+      },
+      "3800MHz": {
+        "median": 35.125,
+        "min": 33.0,
+        "max": 37.25,
+        "n": 2
+      },
+      "4200MHz": {
+        "median": 38.8125,
+        "min": 37.0,
+        "max": 40.625,
+        "n": 2
+      },
+      "4600MHz": {
+        "median": 43.3125,
+        "min": 42.125,
+        "max": 44.5,
+        "n": 2
+      },
+      "boost": {
+        "median": 51.9375,
+        "min": 51.625,
+        "max": 52.25,
+        "n": 2
+      }
+    },
+    {
+      "profile": "performance",
+      "workload": "mt",
+      "metric": "rapl_j",
+      "unit": "J",
+      "base": {
+        "median": 239.913611,
+        "min": 239.681834,
+        "max": 240.145388,
+        "n": 2
+      },
+      "3800MHz": {
+        "median": 299.4031945,
+        "min": 298.485937,
+        "max": 300.320452,
+        "n": 2
+      },
+      "4200MHz": {
+        "median": 415.0199195,
+        "min": 412.59585,
+        "max": 417.443989,
+        "n": 2
+      },
+      "4600MHz": {
+        "median": 486.996429,
+        "min": 486.980446,
+        "max": 487.012412,
+        "n": 2
+      },
+      "boost": {
+        "median": 485.384284,
+        "min": 483.914061,
+        "max": 486.854507,
+        "n": 2
+      }
+    },
+    {
+      "profile": "performance",
+      "workload": "mt",
+      "metric": "duration_s",
+      "unit": "s",
+      "base": {
+        "median": 9.918526420000035,
+        "min": 9.870339027,
+        "max": 9.96671381300007,
+        "n": 2
+      },
+      "3800MHz": {
+        "median": 8.579658024499963,
+        "min": 8.574628700999938,
+        "max": 8.584687347999989,
+        "n": 2
+      },
+      "4200MHz": {
+        "median": 7.719355263500006,
+        "min": 7.712873241000011,
+        "max": 7.725837286000001,
+        "n": 2
+      },
+      "4600MHz": {
+        "median": 7.551378091000004,
+        "min": 7.540005963999988,
+        "max": 7.562750218000019,
+        "n": 2
+      },
+      "boost": {
+        "median": 7.5085899735000226,
+        "min": 7.489037544000098,
+        "max": 7.528142402999947,
+        "n": 2
+      }
+    },
+    {
+      "profile": "performance",
+      "workload": "mt",
+      "metric": "temp_max_c",
+      "unit": "C",
+      "base": {
+        "median": 41.8125,
+        "min": 39.75,
+        "max": 43.875,
+        "n": 2
+      },
+      "3800MHz": {
+        "median": 47.6875,
+        "min": 45.75,
+        "max": 49.625,
+        "n": 2
+      },
+      "4200MHz": {
+        "median": 57.0625,
+        "min": 55.375,
+        "max": 58.75,
+        "n": 2
+      },
+      "4600MHz": {
+        "median": 63.625,
+        "min": 62.5,
+        "max": 64.75,
+        "n": 2
+      },
+      "boost": {
+        "median": 64.4375,
+        "min": 64.125,
+        "max": 64.75,
+        "n": 2
+      }
+    }
+  ],
+  "warnings": []
+}

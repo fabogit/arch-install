@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Generated HTML snapshots & verbose terminal logs (keep runs/*.json tracked):
+dashboard.html
+reports/*.html
+runs/*.log
+
+# Uncomment to ignore raw JSON datasets too:
+# runs/*.json
