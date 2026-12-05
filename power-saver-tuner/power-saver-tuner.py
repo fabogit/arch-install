@@ -730,18 +730,24 @@ def restore_all_defaults(
     *,
     active_profile: str | None = None,
 ) -> None:
-    """Restore boost (respecting PPD active profile), CPU max frequencies, and managed GPU DPM."""
+    """Restore unlocked CPU max frequencies, PPD-coherent boost, and managed GPU DPM."""
     log("Restoring managed hardware settings to defaults...")
 
-    target_boost = BoostPolicy.KEEP
-    if config.manages_boost():
-        target_boost = BoostPolicy.DISABLE if active_profile == "power-saver" else BoostPolicy.ENABLE
-        _set_cpu_boost(target_boost, sysfs, dry_run=dry_run)
+    # Temporarily ensure boost=1 while unlocking scaling_max_freq so kernel user_policy.max
+    # is lifted to the true turbo ceiling even if PPD currently holds boost=0 (power-saver).
+    toggled_boost = config.manages_boost() or active_profile == "power-saver"
+    if toggled_boost:
+        _set_cpu_boost(BoostPolicy.ENABLE, sysfs, dry_run=dry_run)
 
     for policy_dir in sysfs.policy_dirs():
-        max_f = _effective_max_khz(policy_dir, sysfs, target_boost, dry_run)
-        if max_f is not None:
-            write_sysfs_idempotent(os.path.join(policy_dir, "scaling_max_freq"), max_f, dry_run=dry_run)
+        pstate_max = _read_int(os.path.join(policy_dir, "amd_pstate_max_freq"))
+        eff_max = _effective_max_khz(policy_dir, sysfs, BoostPolicy.ENABLE, dry_run)
+        candidates = [v for v in (pstate_max, eff_max) if v is not None and v > 0]
+        if candidates:
+            write_sysfs_idempotent(os.path.join(policy_dir, "scaling_max_freq"), max(candidates), dry_run=dry_run)
+
+    if active_profile == "power-saver":
+        _set_cpu_boost(BoostPolicy.DISABLE, sysfs, dry_run=dry_run)
 
     if config.manages_gpu():
         for card_name, pci_slot, card_dir in sysfs.drm_amdgpu_cards():

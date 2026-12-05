@@ -387,15 +387,31 @@ class TunerTests(unittest.TestCase):
             fake._write(fake.policy_path(0, "scaling_max_freq"), "2200000")
             fake.simulate_boost_state(False)
 
-            # Stopping while PPD is in power-saver must preserve boost=0 and not touch GPU.
-            tuner.restore_all_defaults(cfg, fake.sysfs, active_profile="power-saver")
+            # Stopping while PPD is in power-saver must lift user_policy.max to turbo before keeping boost=0,
+            # and must not touch an unmanaged GPU.
+            events: list[str] = []
+            orig_write = tuner.write_sysfs_idempotent
+
+            def track_power_saver_restore(path: str, value, dry_run: bool = False, *, check_current: bool = True):
+                res = orig_write(path, value, dry_run=dry_run, check_current=check_current)
+                if "policy0" in path and path.endswith("/boost"):
+                    events.append(f"boost={value}")
+                    new_max = fake.turbo_khz if str(value) == "1" else fake.nominal_mhz * 1000
+                    fake._write(fake.policy_path(0, "cpuinfo_max_freq"), str(new_max))
+                elif "policy0" in path and path.endswith("/scaling_max_freq"):
+                    events.append(f"max={value}")
+                return res
+
+            with mock.patch.object(tuner, "write_sysfs_idempotent", side_effect=track_power_saver_restore):
+                tuner.restore_all_defaults(cfg, fake.sysfs, active_profile="power-saver")
+
+            self.assertEqual(events, ["boost=1", f"max={fake.turbo_khz}", "boost=0"])
             self.assertEqual(fake.read(fake.policy_path(0, "boost")), "0")
-            self.assertEqual(fake.read(fake.policy_path(0, "scaling_max_freq")), str(fake.nominal_mhz * 1000))
+            self.assertEqual(fake.read(fake.policy_path(0, "scaling_max_freq")), str(fake.turbo_khz))
             self.assertEqual(fake.read(os.path.join(fake.card1, "power_dpm_force_performance_level")), "low")
 
             # Stopping while PPD is in balanced restores boost=1, while still not touching unmanaged GPU.
             fake.simulate_boost_state(False)
-            orig_write = tuner.write_sysfs_idempotent
 
             def expand_on_boost(path: str, value, dry_run: bool = False, *, check_current: bool = True):
                 res = orig_write(path, value, dry_run=dry_run, check_current=check_current)
