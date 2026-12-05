@@ -41,6 +41,10 @@ Sampling power over a fixed wall-clock duration (as [`diagnose.py`](../diagnose.
 | [`20261204-143106-garuda-cpu-sweep.json`](../analytics/runs/20261204-143106-garuda-cpu-sweep.json) | Desktop (3700X+9070) | `sweep` | AC | 2 rep (`nonlin..boost`) | 12 idle variance warnings (display state change between rep 1 and rep 2) |
 | [`20261204-145918-garuda-gpu-sweep.json`](../analytics/runs/20261204-145918-garuda-gpu-sweep.json) | Desktop (3700X+9070) | `sweep` | AC | 3 rep (`base` + GPU `auto,low`) | 0 warnings |
 | [`20261204-184459-garuda-cpu-sweep.json`](../analytics/runs/20261204-184459-garuda-cpu-sweep.json) | Desktop (3700X+9070) | `sweep` | AC | 2 rep (`performance`: `base,3800,4000,4200,boost`; `st,mt`) | 0 warnings |
+| [`20261205-122804-Arch-ab.json`](../analytics/runs/20261205-122804-Arch-ab.json) | Laptop (7840U) | `ab` | Battery | 2 rep (`power-saver`, `balanced`, `performance`; final presets) | 20 EC-lag `bat_j` filtered; all `balanced OFF` unlocked to `5134889` |
+| [`20261205-143052-Arch-ab.json`](../analytics/runs/20261205-143052-Arch-ab.json) | Laptop (7840U) | `ab` | AC | 2 rep (`power-saver`, `balanced`, `performance`; final presets) | 0 warnings; all `balanced OFF` unlocked to `5134889` |
+| [`20261205-131710-fabo-um690-ab.json`](../analytics/runs/20261205-131710-fabo-um690-ab.json) | Mini PC (6900HX) | `ab` | AC | 2 rep (`power-saver`, `balanced`, `performance`; final presets) | 1 `performance/off` PPT variance warning; all `balanced OFF` unlocked to `4936631` |
+| [`20261205-131933-garuda-ab.json`](../analytics/runs/20261205-131933-garuda-ab.json) | Desktop (3700X+9070) | `ab` | AC | 2 rep (`power-saver`, `balanced`, `performance`; final presets) | 2 `performance/on` idle variance warnings; all `balanced OFF` unlocked to `4426667` |
 
 > **Verified PPD 0.30 behavior:** across all `OFF` runs (PPD only), `power-profiles-daemon` 0.30 natively sets per-policy `boost=0` in `power-saver` and `boost=1` in `balanced`/`performance`. In `power-saver`, the tuner intervenes on `scaling_max_freq` and `amdgpu` DPM, while in `balanced` setting `DISABLE_BOOST_BALANCED=yes` explicitly overrides PPD.
 
@@ -242,3 +246,58 @@ On the 3700X, `4200MHz` beats `boost` on `mt` speed (`7.74` vs `7.80 s`) and cut
 | **Desktop** ([`desktop.conf`](../configs/desktop.conf)) | `power-saver` | `3200000` | `yes` | `low` | Differentiates `power-saver` with `mt` min (`372.3 J`) + `~8–10 W` saved on RX 9070 |
 | **Desktop** ([`desktop.conf`](../configs/desktop.conf)) | `balanced` | `none` | `yes` | `auto` | Resolves to `base` (`3.60 GHz` with `boost=0`: `−2.1 W` idle, `−30%` `mt` J vs boost) |
 | **Desktop** ([`desktop.conf`](../configs/desktop.conf)) | `performance` | `4200000` | `no` | `auto` | Beats `boost` on `mt` (`7.74` vs `7.80 s`) and cuts `st` by `−14.6%` (`−8.9 °C`) |
+
+---
+
+## 7. Final A/B Validation on Calibrated Presets
+
+Final end-to-end `power-saver-tuner.service` **ON** vs **OFF** (PPD 0.30 alone) comparisons across all three profiles (`power-saver`, `balanced`, `performance`, 2 repetitions per cell). All four runs executed cleanly with `balanced OFF` unlocked to each machine's full hardware turbo ceiling (`5134889`, `4936631`, and `4426667 kHz`) on 100% of repetitions.
+
+### Framework Laptop 13 — AC ([`20261205-143052-Arch-ab.json`](../analytics/runs/20261205-143052-Arch-ab.json), 0 warnings)
+
+| Profile | Workload | OFF (PPD 0.30) | ON (Calibrated Preset) | Energy / Power Δ | Time / Latency / Temp Δ |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `power-saver` | `idle` | 5.99 W RAPL / 6.00 W PPT | 6.03 W RAPL / 6.05 W PPT | +0.7% | — |
+| `power-saver` | `burst` | 239.0 J, p95 65.4 ms | 243.9 J, p95 65.0 ms | +2.0% | p95 −0.5% |
+| `power-saver` | `st` | 77.0 J, 7.26 s, 47.1 °C | 100.0 J, 10.63 s, 46.1 °C | +29.9% | +46.3% dur, −1.0 °C |
+| `power-saver` | `mt` | 269.6 J, 10.14 s, 69.2 °C | 259.2 J, 14.87 s, 56.2 °C | **−3.8%** | +46.6% dur, **−13.0 °C** |
+| `balanced` | `burst` | 253.6 J, p95 23.1 ms | 227.7 J, p95 33.5 ms | **−10.2%** | p95 +44.8% |
+| `balanced` | `st` | 103.4 J, 4.70 s, 80.9 °C | 83.6 J, 8.29 s, 47.1 °C | **−19.1%** | **−33.8 °C** |
+| `balanced` | `mt` | 355.0 J, 8.36 s, 95.8 °C | 260.3 J, 11.81 s, 63.1 °C | **−26.7%** | **−32.7 °C** |
+| `performance` | `burst` | 273.3 J, p95 19.7 ms | 236.6 J, p95 20.8 ms | **−13.4%** | p95 +6.0% |
+| `performance` | `st` | 99.3 J, 4.58 s, 81.2 °C | 76.1 J, 5.01 s, 61.6 °C | **−23.4%** | +9.2% dur, **−19.6 °C** |
+| `performance` | `mt` | 364.3 J, 8.06 s, 98.9 °C | 367.7 J, 8.17 s, 97.4 °C | +0.9% | +1.4% dur, −1.4 °C |
+
+### Framework Laptop 13 — Battery ([`20261205-122804-Arch-ab.json`](../analytics/runs/20261205-122804-Arch-ab.json))
+
+| Profile | Workload | OFF (PPD 0.30) | ON (Calibrated Preset) | Energy / Power Δ | Time / Latency / Temp Δ |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `power-saver` | `idle` / `burst` | 5.98 W Bat / 188.4 J Bat (`p95 64.5 ms`) | 5.78 W Bat / 180.1 J Bat (`p95 65.1 ms`) | −3.4% / **−4.4% Bat** | p95 +0.9% |
+| `power-saver` | `st` / `mt` | 78.6 J / 219.6 J RAPL (`51.3 °C` MT) | 79.2 J / 215.7 J RAPL (`45.1 °C` MT) | +0.7% / −1.8% | **−6.2 °C** MT |
+| `balanced` | `burst` | 91.2 J RAPL, p95 40.0 ms | 87.3 J RAPL, p95 38.5 ms | **−4.2%** | p95 **−3.8%** |
+| `balanced` | `st` / `mt` | 53.4 J / 292.1 J RAPL (`78.6 °C` MT) | 54.4 J / 210.0 J RAPL (`49.8 °C` MT) | +2.0% / **−28.1%** | **−28.8 °C** MT |
+| `performance` | `st` / `mt` | 53.8 J / 331.0 J RAPL (`83.2 °C` MT) | 52.8 J / 319.0 J RAPL (`82.2 °C` MT) | −2.0% / −3.6% | −1.4% ST dur, −1.0 °C MT |
+
+*(Because the Framework 13 EC already limits battery ST peak clocks to `~4.30 GHz` and `balanced` uses `balance_power`, battery benefits concentrate on `balanced` MT energy/thermals and noise reduction rather than ST boost clamping.)*
+
+### Minisforum UM690 Mini PC — AC ([`20261205-131710-fabo-um690-ab.json`](../analytics/runs/20261205-131710-fabo-um690-ab.json))
+
+| Profile | Workload | OFF (PPD 0.30) | ON (Calibrated Preset) | Energy / Power Δ | Time / Latency / Temp Δ |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `power-saver` | `burst` | 146.6 J (`4.85 W` PPT), p95 61.5 ms | 100.5 J (`3.56 W` PPT), p95 62.0 ms | **−31.4% RAPL** (`−26.6%` PPT) | p95 +0.8% |
+| `power-saver` | `st` / `mt` | 60.9 J / 199.8 J (`39.2 °C` MT) | 51.9 J / 177.2 J (`33.9 °C` MT) | **−14.7%** / **−11.3%** | +7.6% / +16.1% dur, **−5.2 °C** MT |
+| `balanced` | `burst` | 125.1 J, p95 28.1 ms | 129.6 J, p95 31.5 ms | +3.6% | p95 +12.2% |
+| `balanced` | `st` / `mt` | 71.2 J / 423.0 J (`59.9 °C` MT) | 39.5 J / 191.8 J (`36.6 °C` MT) | **−44.5%** / **−54.7%** | **−15.9 °C** ST / **−23.3 °C** MT |
+| `performance` | `burst` | 169.4 J (`13.2 W` PPT), p95 18.2 ms | 143.0 J (`8.67 W` PPT), p95 19.3 ms | **−15.6% RAPL** (`−34.3%` PPT) | p95 +6.0% |
+| `performance` | `st` / `mt` | 74.2 J / 449.5 J (`47.3 / 61.6 °C`) | 52.2 J / 448.0 J (`39.2 / 61.1 °C`) | **−29.6%** / −0.3% | +7.7% / −0.3% dur, **−8.1 °C** ST |
+
+### Garuda Desktop — AC ([`20261205-131933-garuda-ab.json`](../analytics/runs/20261205-131933-garuda-ab.json))
+
+| Profile | Workload | OFF (PPD 0.30) | ON (Calibrated Preset) | Energy / Power Δ | Time / Latency / Temp Δ |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `power-saver` | `idle` / `burst` | 27.0 W GPU / 643.6 J RAPL (`p95 22.4 ms`) | 25.0 W GPU / 639.7 J RAPL (`p95 25.3 ms`) | **−7.4% GPU** (display off) / −0.6% RAPL | p95 +12.9% |
+| `power-saver` | `st` / `mt` | 136.4 J / 445.8 J (`48.3 °C` MT) | 149.0 J / 433.9 J (`44.8 °C` MT) | +9.2% / −2.7% | +12.5% / +12.0% dur, −3.5 °C MT |
+| `balanced` | `st` / `mt` | 144.3 J / 637.0 J (`65.1 °C` MT) | 135.7 J / 446.0 J (`49.1 °C` MT) | **−5.9%** / **−30.0%** | +12.8% / +12.1% dur, **−16.0 °C** MT |
+| `performance` | `st` / `mt` | 161.7 J / 652.8 J (`53.7 / 66.6 °C`) | 148.7 J / 654.1 J (`48.1 / 67.5 °C`) | **−8.0%** / +0.2% | +5.8% / +0.1% dur, **−5.6 °C** ST |
+
+*(During `20261205-131933-garuda-ab.json`, the attached monitor was DPMS-asleep (`27.0 W` GPU `auto` → `25.0 W` `low`); active-display RX 9070 savings remain `−7.7` to `−10.3 W` as measured in Section 4.)*

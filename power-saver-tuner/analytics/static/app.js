@@ -420,14 +420,14 @@
       const dr = medMr - medIr, dg = medMg - medIg;
       if (dr > 2.0) {
         const ratio = dg / dr;
-        if (ratio > 0.45 && medMg <= medMr * 1.25) {
+        if (ratio > 0.30 && medMg <= medMr * 1.25) {
           return {
             isSoc: true,
             reason: `APU SoC PPT: AMDGPU power tracks CPU MT load (+${dg.toFixed(1)} W vs RAPL +${dr.toFixed(1)} W); not added to RAPL`,
             confidence: "high"
           };
         }
-        if (ratio < 0.25 || medIg > medIr * 1.25) {
+        if (ratio < 0.20) {
           return {
             isSoc: false,
             reason: `Discrete GPU: AMDGPU power independent of CPU MT load (+${dg.toFixed(1)} W vs RAPL +${dr.toFixed(1)} W); added to RAPL`,

@@ -129,12 +129,12 @@ def detect_gpu_is_soc(runs, gpu_labels):
         delta_g = med_mg - med_ig
         if delta_r > 2.0:
             ratio = delta_g / delta_r
-            if ratio > 0.45 and med_mg <= med_mr * 1.25:
+            if ratio > 0.30 and med_mg <= med_mr * 1.25:
                 return True, (
                     f"APU SoC PPT: AMDGPU power tracks CPU MT load "
                     f"(+{delta_g:.1f} W vs RAPL +{delta_r:.1f} W); not added to RAPL"
                 ), "high"
-            if ratio < 0.25 or med_ig > med_ir * 1.25:
+            if ratio < 0.20:
                 return False, (
                     f"Discrete GPU: AMDGPU power is independent of CPU MT load "
                     f"(+{delta_g:.1f} W vs RAPL +{delta_r:.1f} W); added to RAPL"

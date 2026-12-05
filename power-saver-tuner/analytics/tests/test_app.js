@@ -269,8 +269,11 @@ function testBuiltDashboardHtml() {
   const archBatRows = api.filterRawRuns(hydrated, { host: "Arch", power: "BAT", hotOnly: false });
   assert(archBatRows.length > 0 && archBatRows.every((x) => x.ds.meta.hostname === "Arch" && x.ds.powerSrc === "BAT"), "Expected only Arch BAT rows");
 
+  const allRows = api.filterRawRuns(hydrated, { hotOnly: false });
+  const expectedHotRows = allRows.filter((x) => x.r.tmax != null && x.r.tmax >= 75);
   const hotRows = api.filterRawRuns(hydrated, { hotOnly: true });
-  assert.strictEqual(hotRows.length, 15, `Expected 15 hot rows (tmax >= 75), got ${hotRows.length}`);
+  assert.strictEqual(hotRows.length, expectedHotRows.length, `Expected ${expectedHotRows.length} hot rows (tmax >= 75), got ${hotRows.length}`);
+  assert(hotRows.length >= 15, `Expected at least 15 hot rows (tmax >= 75), got ${hotRows.length}`);
   assert(hotRows.every((x) => x.r.tmax >= 75), "Expected tmax >= 75 for all hotRows");
 
   const boostMtRows = api.filterRawRuns(hydrated, { boost: "1", workload: "mt" });
