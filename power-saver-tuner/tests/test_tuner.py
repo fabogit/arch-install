@@ -473,6 +473,12 @@ class TunerTests(unittest.TestCase):
         with mock.patch.object(subprocess, "run", return_value=fallback_ok):
             self.assertEqual(tuner.get_current_profile(), "balanced")
 
+        for json_non_dict in ("null\n", "[]\n", "123\n"):
+            with self.subTest(payload=json_non_dict.strip()):
+                non_dict_res = subprocess.CompletedProcess(["busctl"], 0, stdout=json_non_dict, stderr="")
+                with mock.patch.object(subprocess, "run", return_value=non_dict_res):
+                    self.assertIsNone(tuner.get_current_profile())
+
         for exc in (
             subprocess.TimeoutExpired(["busctl"], 10.0),
             subprocess.CalledProcessError(1, ["busctl"]),
@@ -481,6 +487,43 @@ class TunerTests(unittest.TestCase):
             with self.subTest(exc=type(exc).__name__):
                 with mock.patch.object(subprocess, "run", side_effect=exc), redirect_stdout(io.StringIO()):
                     self.assertIsNone(tuner.get_current_profile())
+
+    def test_tuner_lock_runtime_binding_and_permission_fallback(self) -> None:
+        fake = FakeSysfs()
+        self.addCleanup(fake.close)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ro_dir = os.path.join(tmp, "ro_run")
+            os.makedirs(ro_dir, exist_ok=True)
+            fallback_dir = os.path.join(tmp, "xdg_runtime")
+            os.makedirs(fallback_dir, exist_ok=True)
+
+            unwritable_default = os.path.join(ro_dir, "tuner.lock")
+            expected_fallback = os.path.join(fallback_dir, f"power-saver-tuner-{os.geteuid()}.lock")
+
+            os.chmod(ro_dir, 0o555)
+            try:
+                with mock.patch.object(tuner, "RUN_LOCK_PATH", unwritable_default), \
+                     mock.patch.dict(os.environ, {"XDG_RUNTIME_DIR": fallback_dir}):
+                    with tuner.tuner_lock(dry_run=False):
+                        self.assertTrue(os.path.exists(expected_fallback))
+
+                with self.assertRaises(OSError):
+                    with tuner.tuner_lock(dry_run=False, lock_path=unwritable_default):
+                        pass
+            finally:
+                os.chmod(ro_dir, 0o700)
+
+            # reapply_current_profile must reject unsupported profiles without touching applied_profile_out.
+            cfg = tuner.load_config(os.path.join(PROJECT_DIR, "configs", "laptop.conf"))
+            out_prof: list[str] = []
+            with mock.patch.object(tuner, "get_current_profile", return_value="bogus-profile"), \
+                 mock.patch.object(tuner, "apply_profile_settings") as mock_apply, \
+                 redirect_stdout(io.StringIO()):
+                ok = tuner.reapply_current_profile(cfg, fake.sysfs, retries=1, applied_profile_out=out_prof)
+            self.assertFalse(ok)
+            self.assertEqual(out_prof, [])
+            mock_apply.assert_not_called()
 
     def test_run_daemon_events_sighup_sigterm_and_eof(self) -> None:
         old_term = signal.getsignal(signal.SIGTERM)
@@ -604,6 +647,7 @@ class TunerTests(unittest.TestCase):
                 t.join(timeout=2.0)
 
             self.assertEqual(rc, 0)
+            self.assertTrue(os.path.exists(lock_path))
             self.assertEqual(fake.read(fake.policy_path(0, "boost")), "1")
             self.assertEqual(fake.read(fake.policy_path(0, "scaling_max_freq")), str(fake.turbo_khz))
 

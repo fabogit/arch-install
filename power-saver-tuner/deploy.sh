@@ -171,6 +171,7 @@ install_and_verify() {
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("pst", sys.argv[1])
 mod = importlib.util.module_from_spec(spec)
+sys.modules["pst"] = mod
 spec.loader.exec_module(mod)
 print("1" if mod.load_config(sys.argv[2]).manages_gpu() else "0")
 ' /usr/local/bin/power-saver-tuner.py /etc/power-saver-tuner.conf 2>/dev/null || printf '1')"
@@ -240,6 +241,7 @@ print_dry_run_plan() {
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("pst", sys.argv[1])
 mod = importlib.util.module_from_spec(spec)
+sys.modules["pst"] = mod
 spec.loader.exec_module(mod)
 print("1" if mod.load_config(sys.argv[2]).manages_gpu() else "0")
 ' "$DAEMON_SRC" "$conf_src" 2>/dev/null || printf '1')"

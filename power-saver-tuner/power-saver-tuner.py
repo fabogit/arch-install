@@ -759,21 +759,25 @@ def restore_all_defaults(
 
 
 @contextmanager
-def tuner_lock(dry_run: bool = False, lock_path: str = RUN_LOCK_PATH):
+def tuner_lock(dry_run: bool = False, lock_path: str | None = None):
     """Serialize sysfs writes across the daemon and manual --apply/--reapply invocations."""
     if dry_run:
         yield
         return
 
-    chosen_path = lock_path
+    chosen_path = RUN_LOCK_PATH if lock_path is None else lock_path
+    flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
     try:
         os.makedirs(os.path.dirname(chosen_path), exist_ok=True)
+        fd = os.open(chosen_path, flags, 0o600)
     except OSError:
+        if lock_path is not None:
+            raise
         runtime_dir = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
-        chosen_path = os.path.join(runtime_dir, f"power-saver-tuner-{os.geteuid()}.lock")
+        fallback_path = os.path.join(runtime_dir, f"power-saver-tuner-{os.geteuid()}.lock")
+        os.makedirs(os.path.dirname(fallback_path), exist_ok=True)
+        fd = os.open(fallback_path, flags, 0o600)
 
-    flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
-    fd = os.open(chosen_path, flags, 0o600)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)
         yield
@@ -796,9 +800,10 @@ def get_current_profile(timeout: float = 10.0) -> str | None:
         )
         try:
             payload = json.loads(res.stdout)
-            data = payload.get("data")
-            if isinstance(data, str) and data:
-                return data
+            if isinstance(payload, dict):
+                data = payload.get("data")
+                if isinstance(data, str) and data:
+                    return data
         except json.JSONDecodeError:
             match = re.search(r'"([^"]+)"', res.stdout)
             if match:
@@ -830,6 +835,9 @@ def reapply_current_profile(
             return False
         profile = get_current_profile()
         if profile:
+            if profile not in VALID_PROFILES:
+                log(f"Warning: ignoring unsupported profile '{profile}'.")
+                return False
             if applied_profile_out is not None:
                 applied_profile_out[:] = [profile]
             with tuner_lock(dry_run=dry_run):
