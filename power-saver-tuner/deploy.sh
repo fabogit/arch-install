@@ -10,6 +10,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 DAEMON_SRC="${SCRIPT_DIR}/power-saver-tuner.py"
 SERVICE_SRC="${SCRIPT_DIR}/power-saver-tuner.service"
+SSH_OPTS=(-o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=3)
 
 DRY_RUN=0
 FORCE_HOST=0
@@ -106,11 +107,30 @@ install_and_verify() {
         echo "[deploy] WARNING: --force-host enabled; bypassing hardware identity check (expected /${expected_cpu_re}/)."
     fi
 
+    local pair src_file dest exp actual
+    for pair in \
+        "${src_dir}/power-saver-tuner.py:${exp_py}" \
+        "${src_dir}/${conf_name}:${exp_conf}" \
+        "${src_dir}/power-saver-tuner.service:${exp_svc}"
+    do
+        src_file="${pair%%:*}"
+        exp="${pair##*:}"
+        actual="$(sha256sum "$src_file" | awk '{print $1}')"
+        if [[ "$actual" != "$exp" ]]; then
+            echo "[deploy] ERROR: Staging SHA-256 mismatch on ${src_file} before install: expected ${exp}, got ${actual}" >&2
+            return 1
+        fi
+    done
+
+    if ! python3 -B "${src_dir}/power-saver-tuner.py" --validate-config --config "${src_dir}/${conf_name}"; then
+        echo "[deploy] ERROR: Staged config failed validation; aborting before overwriting system files." >&2
+        return 1
+    fi
+
     sudo install -m 755 "${src_dir}/power-saver-tuner.py" /usr/local/bin/power-saver-tuner.py
     sudo install -m 644 "${src_dir}/${conf_name}" /etc/power-saver-tuner.conf
     sudo install -m 644 "${src_dir}/power-saver-tuner.service" /etc/systemd/system/power-saver-tuner.service
 
-    local pair dest exp actual
     for pair in \
         "/usr/local/bin/power-saver-tuner.py:${exp_py}" \
         "/etc/power-saver-tuner.conf:${exp_conf}" \
@@ -120,16 +140,11 @@ install_and_verify() {
         exp="${pair##*:}"
         actual="$(sha256sum "$dest" | awk '{print $1}')"
         if [[ "$actual" != "$exp" ]]; then
-            echo "[deploy] ERROR: SHA-256 mismatch on ${dest} before restart: expected ${exp}, got ${actual}" >&2
+            echo "[deploy] ERROR: Destination SHA-256 mismatch on ${dest} before restart: expected ${exp}, got ${actual}" >&2
             return 1
         fi
         echo "[deploy] Verified SHA-256 ${dest}: ${actual}"
     done
-
-    if ! python3 -B /usr/local/bin/power-saver-tuner.py --validate-config --config /etc/power-saver-tuner.conf; then
-        echo "[deploy] ERROR: Installed config failed validation; aborting before service restart." >&2
-        return 1
-    fi
 
     if [[ -e /etc/systemd/system/power-saver-tuner-resume.service ]] || \
        systemctl is-enabled --quiet power-saver-tuner-resume.service 2>/dev/null || \
@@ -151,7 +166,16 @@ install_and_verify() {
     sudo systemctl reenable power-saver-tuner.service
     sudo systemctl restart power-saver-tuner.service
 
-    if [[ "$preset" == "laptop" ]]; then
+    local gpu_managed
+    gpu_managed="$(python3 -B -c '
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("pst", sys.argv[1])
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+print("1" if mod.load_config(sys.argv[2]).manages_gpu() else "0")
+' /usr/local/bin/power-saver-tuner.py /etc/power-saver-tuner.conf 2>/dev/null || printf '1')"
+
+    if [[ "$gpu_managed" == "0" ]]; then
         local card_dev perf_file cur_dpm
         for card_dev in /sys/class/drm/card[0-9]*/device; do
             [[ -r "${card_dev}/uevent" ]] || continue
@@ -211,17 +235,26 @@ print_dry_run_plan() {
         fi
     fi
 
+    local gpu_managed
+    gpu_managed="$(python3 -B -c '
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("pst", sys.argv[1])
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+print("1" if mod.load_config(sys.argv[2]).manages_gpu() else "0")
+' "$DAEMON_SRC" "$conf_src" 2>/dev/null || printf '1')"
+
     echo "[dry-run] Target: ${target} (${mode})"
     echo "[dry-run]   guard   : ${guard_note}"
     echo "[dry-run]   config  : --validate-config OK ($(basename "$conf_src"))"
     echo "[dry-run]   power-saver-tuner.py      -> /usr/local/bin/power-saver-tuner.py (0755, sha256=${h_py})"
     echo "[dry-run]   configs/$(basename "$conf_src") -> /etc/power-saver-tuner.conf (0644, sha256=${h_conf})"
     echo "[dry-run]   power-saver-tuner.service -> /etc/systemd/system/power-saver-tuner.service (0644, sha256=${h_svc})"
-    echo "[dry-run]   verify  : SHA-256 + --validate-config BEFORE systemd restart"
+    echo "[dry-run]   verify  : staging SHA-256 + --validate-config BEFORE sudo install; destination SHA-256 BEFORE restart"
     echo "[dry-run]   cleanup : disable --now & remove legacy power-saver-tuner-resume.service if present"
     echo "[dry-run]   systemd : enable --now power-profiles-daemon, daemon-reload, reenable + restart power-saver-tuner.service"
-    if [[ "$target" == "laptop" ]]; then
-        echo "[dry-run]   gpu     : reset stale amdgpu 'low' -> 'auto' if found after restart"
+    if [[ "$gpu_managed" == "0" ]]; then
+        echo "[dry-run]   gpu     : reset stale amdgpu 'low' -> 'auto' if found after restart (GPU unmanaged in config)"
     fi
     echo "[dry-run]   health  : sleep 2s + verify ActiveState=active, SubState=running, MainPID>0, NRestarts=0"
 }
@@ -277,7 +310,7 @@ deploy_remote() {
     echo "=== Deploying ${preset} over SSH to ${ssh_host} ==="
     local remote_stage
     # Invoke bash -c with single-quoted syntax so remote login shells like fish work cleanly.
-    remote_stage="$(ssh "$ssh_host" 'bash -c '\''mktemp -d "$HOME/pst-deploy.XXXXXX"'\''')"
+    remote_stage="$(ssh "${SSH_OPTS[@]}" "$ssh_host" 'bash -c '\''mktemp -d "$HOME/pst-deploy.XXXXXX"'\''')"
     remote_stage="${remote_stage%$'\r'}"
     [[ "$remote_stage" =~ ^/[A-Za-z0-9._/-]+$ ]] || die "Invalid or empty remote staging directory from ${ssh_host}: '${remote_stage}'"
 
@@ -297,14 +330,14 @@ deploy_remote() {
     chmod 700 "$remote_runner"
 
     # Ensure remote staging directory is cleaned up if scp fails before remote-apply.sh runs.
-    if ! scp "$DAEMON_SRC" "$SERVICE_SRC" "$conf_src" "$remote_runner" "${ssh_host}:${remote_stage}/"; then
-        ssh "$ssh_host" "rm -rf '${remote_stage}'" || true
+    if ! scp "${SSH_OPTS[@]}" "$DAEMON_SRC" "$SERVICE_SRC" "$conf_src" "$remote_runner" "${ssh_host}:${remote_stage}/"; then
+        ssh "${SSH_OPTS[@]}" "$ssh_host" "rm -rf '${remote_stage}'" || true
         die "Failed to copy deployment files to ${ssh_host}:${remote_stage}"
     fi
 
     # Execute uploaded runner via simple single-quoted args (compatible with fish and POSIX shells)
     # while keeping ssh -t PTY stdin free for sudo password prompts.
-    ssh -t "$ssh_host" \
+    ssh -t "${SSH_OPTS[@]}" "$ssh_host" \
         "bash '${remote_stage}/remote-apply.sh' '${remote_stage}' '${preset}' '${preset}.conf' '${h_py}' '${h_conf}' '${h_svc}' '${expected_cpu_re}' '${FORCE_HOST}'"
 }
 
@@ -370,22 +403,17 @@ main() {
                 usage >&2
                 exit 2
             fi
-            local succeeded=() failed=()
-            if deploy_local; then
-                succeeded+=("laptop")
-            else
-                failed+=("laptop")
-            fi
-            if deploy_remote "desktop" "garuda"; then
-                succeeded+=("desktop")
-            else
-                failed+=("desktop")
-            fi
-            if deploy_remote "mini-pc" "mini-pc"; then
-                succeeded+=("mini-pc")
-            else
-                failed+=("mini-pc")
-            fi
+            local child_args=()
+            [[ "$DRY_RUN" -eq 1 ]] && child_args+=("--dry-run")
+            [[ "$FORCE_HOST" -eq 1 ]] && child_args+=("--force-host")
+            local target succeeded=() failed=()
+            for target in laptop desktop mini-pc; do
+                if bash "${BASH_SOURCE[0]}" ${child_args[@]+"${child_args[@]}"} "$target"; then
+                    succeeded+=("$target")
+                else
+                    failed+=("$target")
+                fi
+            done
             echo "=== Deployment Summary ==="
             echo "  Succeeded: ${succeeded[*]:-none}"
             echo "  Failed   : ${failed[*]:-none}"

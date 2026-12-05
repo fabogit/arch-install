@@ -4,8 +4,12 @@ from contextlib import redirect_stdout
 import importlib.util
 import io
 import os
+import signal
+import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -339,6 +343,12 @@ class TunerTests(unittest.TestCase):
             tuner.apply_profile_settings("balanced", all_none_cfg, fake.sysfs)
             self.assertEqual(fake.read(os.path.join(fake.card1, "power_dpm_force_performance_level")), "low")
 
+            # 2b) Profile with 'none' must NOT clobber an external 'high' state even if another profile uses 'low'.
+            fake._write(os.path.join(fake.card1, "power_dpm_force_performance_level"), "high")
+            fresh_managed: set[str] = set()
+            tuner.apply_profile_settings("performance", cfg, fake.sysfs, managed_gpu_cards=fresh_managed)
+            self.assertEqual(fake.read(os.path.join(fake.card1, "power_dpm_force_performance_level")), "high")
+
             # 3) Failed manual clock write reverts DPM level from 'manual' back to 'auto'.
             fake._write(os.path.join(fake.card1, "power_dpm_force_performance_level"), "auto")
             orig_write = tuner.write_sysfs_idempotent
@@ -385,22 +395,16 @@ class TunerTests(unittest.TestCase):
 
             # Stopping while PPD is in balanced restores boost=1, while still not touching unmanaged GPU.
             fake.simulate_boost_state(False)
-            with mock.patch.object(
-                tuner,
-                "write_sysfs_idempotent",
-                wraps=tuner.write_sysfs_idempotent,
-            ):
-                # Emulate boost=1 expanding cpuinfo_max_freq to turbo on policy0 before Phase 2 reads it.
-                orig_write = tuner.write_sysfs_idempotent
+            orig_write = tuner.write_sysfs_idempotent
 
-                def expand_on_boost(path: str, value, dry_run: bool = False, *, check_current: bool = True):
-                    res = orig_write(path, value, dry_run=dry_run, check_current=check_current)
-                    if path.endswith("/boost") and "policy0" in path and str(value) == "1":
-                        fake._write(fake.policy_path(0, "cpuinfo_max_freq"), str(fake.turbo_khz))
-                    return res
+            def expand_on_boost(path: str, value, dry_run: bool = False, *, check_current: bool = True):
+                res = orig_write(path, value, dry_run=dry_run, check_current=check_current)
+                if path.endswith("/boost") and "policy0" in path and str(value) == "1":
+                    fake._write(fake.policy_path(0, "cpuinfo_max_freq"), str(fake.turbo_khz))
+                return res
 
-                with mock.patch.object(tuner, "write_sysfs_idempotent", side_effect=expand_on_boost):
-                    tuner.restore_all_defaults(cfg, fake.sysfs, active_profile="balanced")
+            with mock.patch.object(tuner, "write_sysfs_idempotent", side_effect=expand_on_boost):
+                tuner.restore_all_defaults(cfg, fake.sysfs, active_profile="balanced")
 
             self.assertEqual(fake.read(fake.policy_path(0, "boost")), "1")
             self.assertEqual(fake.read(fake.policy_path(0, "scaling_max_freq")), str(fake.turbo_khz))
@@ -436,6 +440,186 @@ class TunerTests(unittest.TestCase):
                 rc_ok = tuner.main(["--validate-config", "--config", good])
             self.assertEqual(rc_bad, 2)
             self.assertEqual(rc_ok, 0)
+
+            with mock.patch.object(os, "geteuid", return_value=1000):
+                with redirect_stdout(io.StringIO()):
+                    rc_nonroot = tuner.main(["--config", good, "--apply", "power-saver"])
+                self.assertEqual(rc_nonroot, 1)
+
+    def test_get_current_profile_parsing_and_errors(self) -> None:
+        json_ok = subprocess.CompletedProcess(
+            ["busctl"], 0, stdout='{"type":"s","data":"power-saver"}\n', stderr=""
+        )
+        with mock.patch.object(subprocess, "run", return_value=json_ok):
+            self.assertEqual(tuner.get_current_profile(), "power-saver")
+
+        fallback_ok = subprocess.CompletedProcess(["busctl"], 0, stdout='s "balanced"\n', stderr="")
+        with mock.patch.object(subprocess, "run", return_value=fallback_ok):
+            self.assertEqual(tuner.get_current_profile(), "balanced")
+
+        for exc in (
+            subprocess.TimeoutExpired(["busctl"], 10.0),
+            subprocess.CalledProcessError(1, ["busctl"]),
+            FileNotFoundError("busctl"),
+        ):
+            with self.subTest(exc=type(exc).__name__):
+                with mock.patch.object(subprocess, "run", side_effect=exc), redirect_stdout(io.StringIO()):
+                    self.assertIsNone(tuner.get_current_profile())
+
+    def test_run_daemon_events_sighup_sigterm_and_eof(self) -> None:
+        old_term = signal.getsignal(signal.SIGTERM)
+        old_int = signal.getsignal(signal.SIGINT)
+        old_hup = signal.getsignal(signal.SIGHUP) if hasattr(signal, "SIGHUP") else None
+
+        def _restore_signals() -> None:
+            signal.signal(signal.SIGTERM, old_term)
+            signal.signal(signal.SIGINT, old_int)
+            if old_hup is not None:
+                signal.signal(signal.SIGHUP, old_hup)
+
+        self.addCleanup(_restore_signals)
+
+        class FakeGdbusProc:
+            def __init__(self, r_fd: int, pid: int = 888001, rc_on_wait: int = 1) -> None:
+                self.stdout = os.fdopen(r_fd, "rb", buffering=0)
+                self.pid = pid
+                self.returncode: int | None = None
+                self._rc_on_wait = rc_on_wait
+
+            def poll(self) -> int | None:
+                return self.returncode
+
+            def terminate(self) -> None:
+                self.returncode = 0
+
+            def kill(self) -> None:
+                self.returncode = -9
+
+            def wait(self, timeout: float | None = None) -> int:
+                if self.returncode is None:
+                    self.returncode = self._rc_on_wait
+                return self.returncode
+
+        fake = FakeSysfs()
+        self.addCleanup(fake.close)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            conf_path = _write_conf(
+                tmp,
+                "\n".join(
+                    [
+                        "LIMIT_FREQ_POWER_SAVER=2200000",
+                        "LIMIT_FREQ_BALANCED=2800000",
+                        "DISABLE_BOOST_POWER_SAVER=yes",
+                        "DISABLE_BOOST_BALANCED=yes",
+                    ]
+                ),
+                name="daemon.conf",
+            )
+            lock_path = os.path.join(tmp, "tuner.lock")
+
+            # Case 1: PropertiesChanged (valid + invalid), SIGHUP reload, then SIGTERM coherent restore.
+            r_fd, w_fd = os.pipe()
+            proc = FakeGdbusProc(r_fd, pid=888001, rc_on_wait=0)
+            orig_kill = os.kill
+
+            def fake_kill(pid: int, sig: int) -> None:
+                if pid == 888001:
+                    proc.returncode = 0
+                    return
+                orig_kill(pid, sig)
+
+            current_prof = ["power-saver"]
+
+            def driver() -> None:
+                try:
+                    deadline = time.monotonic() + 2.0
+                    while time.monotonic() < deadline and fake.read(fake.policy_path(0, "scaling_max_freq")) != "2200000":
+                        time.sleep(0.01)
+
+                    os.write(
+                        w_fd,
+                        b"/org/freedesktop/UPower/PowerProfiles: org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.UPower.PowerProfiles', {'ActiveProfile': <'balanced'>}, @as [])\n",
+                    )
+                    current_prof[0] = "balanced"
+                    deadline = time.monotonic() + 2.0
+                    while time.monotonic() < deadline and fake.read(fake.policy_path(0, "scaling_max_freq")) != "2800000":
+                        time.sleep(0.01)
+
+                    # Unsupported profile must be ignored without corrupting last_profile.
+                    os.write(
+                        w_fd,
+                        b"/org/freedesktop/UPower/PowerProfiles: org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.UPower.PowerProfiles', {'ActiveProfile': <'unknown-mode'>}, @as [])\n",
+                    )
+                    time.sleep(0.03)
+
+                    _write_conf(
+                        tmp,
+                        "\n".join(
+                            [
+                                "LIMIT_FREQ_POWER_SAVER=2200000",
+                                "LIMIT_FREQ_BALANCED=2400000",
+                                "DISABLE_BOOST_POWER_SAVER=yes",
+                                "DISABLE_BOOST_BALANCED=yes",
+                            ]
+                        ),
+                        name="daemon.conf",
+                    )
+                    orig_kill(os.getpid(), signal.SIGHUP)
+                    deadline = time.monotonic() + 2.0
+                    while time.monotonic() < deadline and fake.read(fake.policy_path(0, "scaling_max_freq")) != "2400000":
+                        time.sleep(0.01)
+
+                    orig_kill(os.getpid(), signal.SIGTERM)
+                finally:
+                    try:
+                        os.close(w_fd)
+                    except OSError:
+                        pass
+
+            with mock.patch.object(tuner, "RUN_LOCK_PATH", lock_path), \
+                 mock.patch.object(tuner, "get_current_profile", side_effect=lambda timeout=10.0: current_prof[0]), \
+                 mock.patch.object(subprocess, "Popen", return_value=proc), \
+                 mock.patch.object(os, "kill", side_effect=fake_kill), \
+                 redirect_stdout(io.StringIO()):
+                t = threading.Thread(target=driver, daemon=True)
+                t.start()
+                rc = tuner.run_daemon(conf_path, fake.sysfs)
+                t.join(timeout=2.0)
+
+            self.assertEqual(rc, 0)
+            self.assertEqual(fake.read(fake.policy_path(0, "boost")), "1")
+            self.assertEqual(fake.read(fake.policy_path(0, "scaling_max_freq")), str(fake.turbo_khz))
+
+            # Case 2: Unexpected gdbus EOF exits 1 WITHOUT calling restore_all_defaults.
+            r2, w2 = os.pipe()
+            os.close(w2)
+            proc2 = FakeGdbusProc(r2, pid=888002, rc_on_wait=1)
+            with mock.patch.object(tuner, "RUN_LOCK_PATH", lock_path), \
+                 mock.patch.object(tuner, "get_current_profile", return_value="power-saver"), \
+                 mock.patch.object(tuner, "restore_all_defaults") as mock_restore, \
+                 mock.patch.object(subprocess, "Popen", return_value=proc2), \
+                 redirect_stdout(io.StringIO()):
+                rc_eof = tuner.run_daemon(conf_path, fake.sysfs)
+            self.assertEqual(rc_eof, 1)
+            mock_restore.assert_not_called()
+
+            # Case 3: SIGTERM during startup before any profile applied exits 0 without restore.
+            with mock.patch.object(tuner, "RUN_LOCK_PATH", lock_path), \
+                 mock.patch.object(tuner, "reapply_current_profile", side_effect=lambda *a, **kw: (orig_kill(os.getpid(), signal.SIGTERM), False)[1]), \
+                 mock.patch.object(tuner, "restore_all_defaults") as mock_restore2, \
+                 redirect_stdout(io.StringIO()):
+                rc_early = tuner.run_daemon(conf_path, fake.sysfs)
+            self.assertEqual(rc_early, 0)
+            mock_restore2.assert_not_called()
+
+            # Case 4: Missing gdbus binary exits 1 cleanly instead of crashing with FileNotFoundError.
+            with mock.patch.object(tuner, "RUN_LOCK_PATH", lock_path), \
+                 mock.patch.object(tuner, "reapply_current_profile", return_value=False), \
+                 mock.patch.object(subprocess, "Popen", side_effect=FileNotFoundError("gdbus")), \
+                 redirect_stdout(io.StringIO()):
+                rc_nogdbus = tuner.run_daemon(conf_path, fake.sysfs)
+            self.assertEqual(rc_nogdbus, 1)
 
 
 if __name__ == "__main__":

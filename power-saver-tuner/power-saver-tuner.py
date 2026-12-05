@@ -641,11 +641,11 @@ def _apply_gpu_settings(
                 all_ok = False
             continue
 
-        # gpu_perf_level == NONE and no masks: cleanly exit 'manual'/'low'/'high' -> 'auto' if managed.
+        # gpu_perf_level == NONE and no masks: cleanly exit 'manual' (or any tuner-managed state) -> 'auto'.
         if os.path.exists(perf_path):
             cur_level = _read_text(perf_path)
             should_exit = card_name in managed_gpu_cards or (
-                config.manages_gpu() and cur_level in ("manual", "low", "high")
+                config.manages_gpu() and cur_level == "manual"
             )
             if should_exit:
                 ok, _ = write_sysfs_idempotent(perf_path, "auto", dry_run=dry_run)
@@ -987,6 +987,9 @@ def run_daemon(config_path: str, sysfs: SysfsPaths, dry_run: bool = False) -> in
                     match = _ACTIVE_PROFILE_LINE_RE.search(line)
                     if match:
                         new_profile = match.group(1)
+                        if new_profile not in VALID_PROFILES:
+                            log(f"Warning: ignoring unsupported profile '{new_profile}'.")
+                            continue
                         config, _ = _reload_config_safe(config_path, config)
                         with tuner_lock(dry_run=dry_run):
                             apply_profile_settings(
