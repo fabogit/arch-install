@@ -571,9 +571,9 @@ def auto_sweep_caps(sensors):
     nonlin_khz, _ = read_int(os.path.join(cpu0, "amd_pstate_lowest_nonlinear_freq"))
     nonlin_mhz = round(nonlin_khz / 1000.0) if (nonlin_khz and nonlin_khz > 0) else None
 
-    nom_mhz, _ = read_int(os.path.join(cpu0, "acpi_cppc", "nominal_freq"))
-    if nom_mhz and nom_mhz > 0:
-        base_mhz = nom_mhz
+    base_khz = _detect_base_khz(sensors)
+    if base_khz is not None:
+        base_mhz = round(base_khz / 1000.0)
     else:
         max_khz, _ = read_int(os.path.join(cpu0, "cpuinfo_max_freq"))
         boost_val, _ = read_int(os.path.join(cpu0, "boost"))
@@ -645,7 +645,7 @@ def _detect_base_khz(sensors):
     if not sensors.cpu_dirs:
         return None
     cpu0 = sensors.cpu_dirs[0]
-    nom_mhz, _ = read_int(os.path.join(cpu0, "acpi_cppc", "nominal_freq"))
+    nom_mhz, _ = read_int(os.path.join(os.path.dirname(cpu0), "acpi_cppc", "nominal_freq"))
     if nom_mhz and nom_mhz > 0:
         return nom_mhz * 1000
     return None

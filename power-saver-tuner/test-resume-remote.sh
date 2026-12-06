@@ -192,10 +192,14 @@ sleep 1
 powerprofilesctl set power-saver
 sleep 2
 
-# Runtime-mask resume.service so we test native kernel/PPD/DE behavior alone
-systemctl mask --runtime power-saver-tuner-resume.service >/dev/null 2>&1
-MASKED=1
-log_out "Runtime-masked power-saver-tuner-resume.service"
+# Runtime-mask resume.service (if installed) so we test native kernel/PPD/DE behavior alone
+if systemctl cat power-saver-tuner-resume.service >/dev/null 2>&1; then
+    systemctl mask --runtime power-saver-tuner-resume.service >/dev/null 2>&1
+    MASKED=1
+    log_out "Runtime-masked power-saver-tuner-resume.service"
+else
+    log_out "power-saver-tuner-resume.service not installed (no runtime mask needed)"
+fi
 
 PRE_TS="$(date '+%Y-%m-%d %H:%M:%S')"
 PRE_PROF="" PRE_PBOOST="" PRE_MAXF="" PRE_GPU=""
