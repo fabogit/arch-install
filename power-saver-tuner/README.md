@@ -27,7 +27,7 @@ Unified, event-driven AMD CPU and GPU power management daemon for `power-profile
 * [`benchmark.py`](benchmark.py): Fixed-work (`st`, `mt`) and fixed-rate (`burst`) A/B and frequency/GPU sweep energy benchmark, writing `<YYYYMMDD-HHMMSS>-<hostname>-<purpose>.json` datasets.
 * [`run-sweep.sh`](run-sweep.sh): Orchestrator that runs CPU + GPU sweeps locally or over SSH with idle inhibition and stores outputs directly in `analytics/runs/`.
 * [`test-resume-remote.sh`](test-resume-remote.sh): Remote S3 suspend/resume verification helper (`rtcwake -m mem`) for checking native `amd-pstate-epp` and `amdgpu` state retention without a separate resume unit.
-* [`tests/test_tuner.py`](tests/test_tuner.py): Standard-library `unittest` suite testing `power-saver-tuner.py` against an isolated fake `sysfs` tree.
+* [`tests/`](tests/): Standard-library `unittest` suites testing `power-saver-tuner.py` ([`tests/test_tuner.py`](tests/test_tuner.py)) and `benchmark.py` CPPC/sweep helpers ([`tests/test_benchmark.py`](tests/test_benchmark.py)) against isolated fake `sysfs` trees.
 * [`analytics/`](analytics/README.md): Interactive HTML dashboard generator (`analytics/dashboard.py`), tracked benchmark JSON archive (`analytics/runs/*.json`), and dashboard tests. (`analytics/dashboard.html`, `analytics/reports/*.html`, and raw `analytics/runs/*.log` are git-ignored; regenerate `analytics/dashboard.html` anytime with `./analytics/dashboard.py`.)
 * [`docs/`](docs/): Technical architecture audit ([`docs/code-review.md`](docs/code-review.md)) and consolidated 3-machine energy benchmark report ([`docs/benchmark-results.md`](docs/benchmark-results.md)).
 
@@ -197,7 +197,7 @@ sudo python3 benchmark.py
 Zero external test dependencies are required (`unittest` and Node built-in test runner):
 
 ```bash
-# Tuner unit tests (fake sysfs: config validation, boost->freq order, GPU state, restore, lock)
+# Tuner & benchmark unit tests (fake sysfs: config validation, boost->freq order, GPU state, restore, lock, CPPC sweep)
 python3 -B -m unittest discover -s tests -v
 
 # Analytics generator & client JS tests
