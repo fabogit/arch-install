@@ -2,7 +2,6 @@ __pycache__/
 *.py[cod]
 .DS_Store
 
-# Generated / raw local artifacts (keep analytics/runs/*.json tracked)
-analytics/dashboard.html
+# Archived snapshots & raw local logs (keep analytics/runs/*.json and analytics/dashboard.html tracked)
 analytics/reports/*.html
 analytics/runs/*.log

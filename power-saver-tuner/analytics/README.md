@@ -6,7 +6,7 @@ Interactive, self-contained HTML dashboard generator and analysis UI for `benchm
 
 ```text
 analytics/
-├── .gitignore            # Ignores bytecode, raw *.log, and generated HTML snapshots; keeps runs/*.json tracked
+├── .gitignore            # Ignores bytecode, raw *.log, and archived reports/*.html; keeps runs/*.json and dashboard.html tracked
 ├── README.md             # Usage, schema notes, and test instructions
 ├── dashboard.py          # CLI generator, discovery, HTML merger, and report archiver
 ├── dashboard.html        # Latest generated self-contained browser dashboard

@@ -2,8 +2,7 @@ __pycache__/
 *.py[cod]
 .DS_Store
 
-# Generated HTML snapshots & verbose terminal logs (keep runs/*.json tracked):
-dashboard.html
+# Archived HTML snapshots & verbose terminal logs (keep runs/*.json and dashboard.html tracked):
 reports/*.html
 runs/*.log
 

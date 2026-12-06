@@ -21,7 +21,7 @@ Comprehensive installation guides, post-install configurations, system tuning to
 * [08 - Troubleshooting & System Diagnostics](docs/post-install/08-troubleshooting-diagnostics.md): Pacman `.pacnew` merging (`pacdiff`), conflicting untracked files resolution, application coredumps (`coredumpctl`), and kernel freeze logs.
 
 ### 3. Integrated Sub-Projects & Automation
-* [Power Saver Tuner (`power-saver-tuner/`)](power-saver-tuner/README.md): Event-driven Python daemon for dynamic power/frequency scaling on AMD CPUs and Radeon GPUs (profiles for Desktop and Laptop).
+* [Power Saver Tuner (`power-saver-tuner/`)](power-saver-tuner/README.md): Event-driven Python daemon for dynamic AMD CPU/GPU power & frequency scaling with empirically calibrated presets (Desktop, Laptop, Mini PC), automated multi-host deployment (`deploy.sh`), and an energy benchmark & interactive HTML analytics dashboard ([`dashboard.html`](power-saver-tuner/analytics/dashboard.html)).
 * [BorgBackup Automation (`borg-backup/`)](borg-backup/README.md): Ultra-fast native Borg push backup workflow over SSH from Arch Linux to a centralized storage server.
 
 ### 4. Configuration Templates & Dotfiles (`configs/`)
