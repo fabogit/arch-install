@@ -2,6 +2,8 @@
 
 Interactive, self-contained HTML dashboard generator and analysis UI for `benchmark.py` reports (`ab` v1/v2, `sweep` v2, and `current` modes).
 
+**Live Dashboard:** [Open interactive dashboard on GitHub Pages](https://fabogit.github.io/arch-install/power-saver-tuner/analytics/dashboard.html) (or open [`dashboard.html`](dashboard.html) locally).
+
 ## Directory Layout
 
 ```text
